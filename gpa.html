@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GPA &amp; Percentage Calculator — GPA, CGPA and Marks | SmartTools Pro</title>
+<meta name="description" content="Free GPA and percentage calculator. Work out your semester GPA, cumulative CGPA and overall percentage from your grades, credits and marks.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var theme = null;
+    try { theme = localStorage.getItem('stp-theme'); } catch (e) {}
+    if (!theme) {
+      theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+<style>
+  :root {
+    --bg: #fafafa;
+    --bg-elev: rgba(255, 255, 255, 0.72);
+    --surface: #ffffff;
+    --surface-2: #f4f5f8;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text: #0b0d12;
+    --text-muted: #5b6272;
+    --text-faint: #8a91a1;
+    --accent: #5b5bf0;
+    --accent-2: #8b5cf6;
+    --accent-soft: rgba(91, 91, 240, 0.10);
+    --danger: #e5484d;
+    --danger-soft: rgba(229, 72, 77, 0.10);
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.04);
+    --shadow-lg: 0 24px 48px -16px rgba(16, 24, 40, 0.22), 0 4px 12px rgba(16, 24, 40, 0.06);
+    --grid-line: rgba(15, 23, 42, 0.045);
+    --glow-1: rgba(16, 185, 129, 0.16);
+    --glow-2: rgba(13, 148, 136, 0.14);
+    --ad-bg: repeating-linear-gradient(135deg, rgba(15,23,42,0.025) 0 10px, transparent 10px 20px);
+    --radius: 16px;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --c1: #10b981; --c2: #0d9488; /* this tool's colour pair */
+  }
+  [data-theme="dark"] {
+    --bg: #07080b;
+    --bg-elev: rgba(16, 18, 24, 0.66);
+    --surface: #0f1116;
+    --surface-2: #161922;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f4f5f8;
+    --text-muted: #a0a6b5;
+    --text-faint: #6d7384;
+    --accent: #8587ff;
+    --accent-2: #a78bfa;
+    --accent-soft: rgba(133, 135, 255, 0.14);
+    --danger: #ff6369;
+    --danger-soft: rgba(255, 99, 105, 0.12);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 10px 28px -10px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 28px 56px -16px rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.35);
+    --grid-line: rgba(255, 255, 255, 0.04);
+    --glow-1: rgba(16, 185, 129, 0.16);
+    --glow-2: rgba(13, 148, 136, 0.18);
+    --ad-bg: repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 10px, transparent 10px 20px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased;
+    transition: background .35s var(--ease), color .35s var(--ease); overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+  .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .narrow { max-width: 900px; }
+
+  /* ---------- Navbar ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 50; background: var(--bg-elev);
+    backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+    border-bottom: 1px solid var(--border); transition: background .35s var(--ease), border-color .35s var(--ease);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 1.08rem; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: #fff; box-shadow: 0 6px 16px -4px var(--accent);
+  }
+  .brand-pro { font-size: .64rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .nav-links { display: flex; align-items: center; gap: 4px; }
+  .nav-links a { padding: 8px 14px; border-radius: 8px; font-size: .92rem; font-weight: 500; color: var(--text-muted); transition: color .2s, background .2s; }
+  .nav-links a:hover { color: var(--text); background: var(--accent-soft); }
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow-sm);
+    transition: transform .2s var(--ease), border-color .2s, box-shadow .2s;
+  }
+  .icon-btn:hover { transform: translateY(-1px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+  .icon-btn:active { transform: scale(.95); }
+  .theme-toggle .sun, .theme-toggle .moon { grid-area: 1/1; transition: transform .45s var(--ease), opacity .3s; }
+  [data-theme="light"] .theme-toggle .moon { transform: rotate(-90deg) scale(.4); opacity: 0; }
+  [data-theme="dark"] .theme-toggle .sun { transform: rotate(90deg) scale(.4); opacity: 0; }
+
+  /* ---------- Tool hero ---------- */
+  .tool-hero { position: relative; padding: 48px 0 28px; text-align: center; isolation: isolate; }
+  .tool-hero::before {
+    content: ""; position: absolute; inset: 0; z-index: -2;
+    background: radial-gradient(600px 280px at 20% 0%, var(--glow-1), transparent 70%), radial-gradient(500px 260px at 85% 10%, var(--glow-2), transparent 70%);
+  }
+  .tool-hero::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
+            mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
+  }
+  .crumbs { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-faint); margin-bottom: 22px; }
+  .crumbs a { color: var(--text-muted); font-weight: 500; transition: color .2s; }
+  .crumbs a:hover { color: var(--text); }
+  .tool-icon {
+    width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 20px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 14px 28px -10px var(--c1);
+  }
+  .badge {
+    display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px;
+    color: var(--c1); background: color-mix(in srgb, var(--c1) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c1) 25%, transparent); margin-bottom: 14px;
+  }
+  h1 { margin: 0 auto 12px; max-width: 760px; font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; }
+  .gradient-text { background: linear-gradient(120deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .subtitle { margin: 0 auto; max-width: 560px; color: var(--text-muted); font-size: clamp(.98rem, 2.2vw, 1.1rem); }
+
+  /* ---------- Ads ---------- */
+  .ad-wrap { margin: 28px 0; }
+  .ad {
+    display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 100px;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--ad-bg), var(--surface);
+    color: var(--text-faint); text-align: center; padding: 14px; max-width: 970px; margin-inline: auto;
+    transition: background .35s var(--ease), border-color .35s var(--ease);
+  }
+  .ad-label { font-size: .68rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  .ad-size { font-size: .78rem; margin-top: 2px; opacity: .8; }
+  @media (min-width: 768px) { .ad { min-height: 110px; } }
+
+  /* ---------- Tool panel ---------- */
+  .panel {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 22px; padding: 24px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow-md);
+  }
+  .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; padding: 4px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+  .tab {
+    height: 42px; border: 0; border-radius: 10px; background: transparent; color: var(--text-muted); font-size: .9rem; font-weight: 600; cursor: pointer;
+    transition: background .25s var(--ease), color .2s, box-shadow .25s var(--ease);
+  }
+  .tab:hover { color: var(--text); }
+  .tab[aria-selected="true"] { background: var(--surface); color: var(--text); box-shadow: var(--shadow-sm), 0 0 0 1px var(--border); }
+  .tab[aria-selected="true"] .tab-dot { background: linear-gradient(135deg, var(--c1), var(--c2)); }
+
+  .scalebar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 4px; flex-wrap: wrap; }
+  .scalebar[hidden] { display: none; }
+  .scalebar label { font-size: .85rem; font-weight: 600; }
+  .scalebar span { font-size: .8rem; color: var(--text-faint); display: block; font-weight: 400; }
+  .select, .input {
+    height: 44px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    font-size: .95rem; width: 100%; min-width: 0; transition: border-color .2s, box-shadow .25s var(--ease);
+  }
+  .select { cursor: pointer; }
+  .scalebar .select { width: auto; min-width: 190px; font-weight: 600; }
+  .select:focus, .input:focus { outline: 0; border-color: var(--c1); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c1) 16%, transparent); }
+  .input.invalid { border-color: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft); }
+
+  .tab-panel { margin-top: 18px; }
+  .tab-panel[hidden] { display: none; }
+  .tab-panel.show { animation: pop .4s var(--ease) both; }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .rows-head, .row { display: grid; gap: 10px; align-items: center; }
+  .rows-head { padding: 0 2px 8px; font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); }
+  .row { margin-bottom: 10px; animation: pop .3s var(--ease) both; }
+  .gpa-cols { grid-template-columns: minmax(0, 1fr) 130px 100px 40px; }
+  .cgpa-cols { grid-template-columns: minmax(0, 1fr) 120px 110px 40px; }
+  .pct-cols { grid-template-columns: minmax(0, 1fr) 120px 120px 40px; }
+  .row .sem-label { font-weight: 600; font-size: .92rem; padding-left: 4px; }
+  .rm {
+    width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text-faint);
+    cursor: pointer; display: grid; place-items: center; transition: color .2s, border-color .2s, transform .2s var(--ease);
+  }
+  .rm:hover { color: var(--danger); border-color: var(--danger); transform: scale(1.05); }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 44px; padding: 0 18px; border-radius: 11px;
+    font-size: .9rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    transition: transform .2s var(--ease), box-shadow .25s var(--ease), border-color .2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { border: 0; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 10px 22px -8px var(--c1); }
+  .btn.sm { height: 38px; padding: 0 14px; font-size: .84rem; }
+  .btn.ghost { color: var(--text-muted); }
+  .row-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+
+  /* ---------- Results ---------- */
+  .result {
+    margin-top: 24px; padding: 22px; border-radius: 20px; background: var(--surface); border: 1px solid var(--border);
+    display: grid; grid-template-columns: 170px 1fr; gap: 24px; align-items: center;
+  }
+  .ring-wrap { position: relative; width: 150px; height: 150px; margin: 0 auto; }
+  .ring-wrap svg { width: 100%; height: 100%; }
+  .ring-bg { fill: none; stroke: var(--surface-2); stroke-width: 10; }
+  .ring-fg { fill: none; stroke-width: 10; stroke-linecap: round; stroke-dasharray: 326.73; stroke-dashoffset: 326.73; transition: stroke-dashoffset .9s var(--ease); }
+  .ring-text { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; }
+  .ring-text .big { font-size: 2.1rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .ring-text .small { font-size: .72rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; color: var(--text-muted); margin-top: 6px; }
+  .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .tile { padding: 14px 16px; border-radius: 14px; background: var(--surface-2); border: 1px solid var(--border); }
+  .tile .v { font-size: 1.15rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .tile .k { font-size: .76rem; color: var(--text-muted); margin-top: 2px; }
+  .tile.hl { background: linear-gradient(135deg, var(--c1), var(--c2)); border: 0; color: #fff; box-shadow: 0 12px 24px -10px var(--c1); }
+  .tile.hl .k { color: rgba(255,255,255,.8); }
+  .hint { grid-column: 1 / -1; font-size: .82rem; color: var(--text-faint); margin: 0; }
+  .result-foot { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+  /* ---------- Info / related ---------- */
+  .info { margin-top: 48px; }
+  .info h2 { font-size: 1.4rem; letter-spacing: -0.03em; margin: 0 0 10px; }
+  .info p { color: var(--text-muted); margin: 0 0 12px; }
+  .scale-table { width: 100%; border-collapse: collapse; margin: 14px 0 4px; font-size: .9rem; background: var(--surface); border: 1px solid var(--border); border-radius: 14px; overflow: hidden; }
+  .scale-table th, .scale-table td { padding: 10px 14px; text-align: left; border-bottom: 1px solid var(--border); }
+  .scale-table th { font-size: .74rem; text-transform: uppercase; letter-spacing: .08em; color: var(--text-faint); background: var(--surface-2); }
+  .scale-table tr:last-child td { border-bottom: 0; }
+  .table-wrap { overflow-x: auto; border-radius: 14px; }
+  .faq details { border: 1px solid var(--border); background: var(--surface); border-radius: 14px; padding: 4px 18px; margin-bottom: 10px; transition: border-color .2s; }
+  .faq details[open] { border-color: var(--border-strong); }
+  .faq summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-size: 1.3rem; color: var(--text-faint); transition: transform .3s var(--ease); }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { padding-bottom: 14px; }
+
+  .related-head { display: flex; justify-content: space-between; align-items: baseline; margin: 48px 0 18px; }
+  .related-head h2 { margin: 0; font-size: 1.4rem; letter-spacing: -0.03em; }
+  .related { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .rel {
+    --rc1: var(--accent); --rc2: var(--accent-2);
+    display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--bg-elev); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow-sm);
+    transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .2s;
+  }
+  .rel:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--rc1) 40%, var(--border)); }
+  .rel .ri { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--rc1), var(--rc2)); box-shadow: 0 8px 16px -6px var(--rc1); }
+  .rel b { font-size: .95rem; letter-spacing: -0.01em; }
+  .rel span { font-size: .82rem; color: var(--text-muted); }
+
+  /* ---------- Footer ---------- */
+  footer { margin-top: 72px; border-top: 1px solid var(--border); background: var(--surface); transition: background .35s var(--ease); }
+  .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; padding: 56px 0 40px; }
+  .footer-brand p { color: var(--text-muted); font-size: .92rem; max-width: 300px; margin: 14px 0 0; }
+  .footer-col h5 { margin: 0 0 14px; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); font-weight: 600; }
+  .footer-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .footer-col a { color: var(--text-muted); font-size: .92rem; transition: color .2s, padding-left .2s var(--ease); }
+  .footer-col a:hover { color: var(--text); padding-left: 4px; }
+  .footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 22px 0 30px; border-top: 1px solid var(--border); color: var(--text-faint); font-size: .85rem; }
+  .status { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+    .footer-brand { grid-column: 1 / -1; }
+    .related { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+    .result { grid-template-columns: 1fr; gap: 18px; }
+  }
+  @media (max-width: 560px) {
+    .container { padding: 0 16px; }
+    .tool-hero { padding: 32px 0 20px; }
+    .panel { padding: 16px; border-radius: 18px; }
+    .tab { font-size: .82rem; }
+    .rows-head { display: none; }
+    .gpa-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; }
+    .gpa-cols .name { grid-column: 1 / -1; }
+    .cgpa-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; }
+    .cgpa-cols .sem-label { grid-column: 1 / -1; }
+    .pct-cols { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 40px; }
+    .pct-cols .name { grid-column: 1 / -1; }
+    .row { padding-bottom: 10px; border-bottom: 1px dashed var(--border); }
+    .scalebar .select { width: 100%; }
+    .footer-bottom { flex-direction: column; align-items: flex-start; }
+    .row-actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<header class="nav">
+  <div class="container nav-inner">
+    <a href="index.html" class="brand" aria-label="SmartTools Pro home">
+      <span class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      </span>
+      SmartTools <span class="brand-pro">Pro</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html#tools">All tools</a>
+      <a href="index.html#features">Why us</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ TOOL HERO ============ -->
+  <section class="tool-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">Home</a> <span>/</span> <a href="index.html#tools">Tools</a> <span>/</span> <span>GPA &amp; Percentage</span></div>
+      <div class="tool-icon">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/></svg>
+      </div>
+      <div><span class="badge">Student</span></div>
+      <h1>GPA &amp; Percentage <span class="gradient-text">Calculator</span></h1>
+      <p class="subtitle">Work out your semester GPA, your cumulative CGPA or your overall percentage in seconds.</p>
+    </div>
+  </section>
+
+  <div class="container narrow">
+    <!-- ============ AD (TOP) ============ -->
+    <div class="ad-wrap" aria-label="Advertisement">
+      <div class="ad">
+        <span class="ad-label">Advertisement</span>
+        <span class="ad-size">Responsive banner · 728×90 / 320×100</span>
+      </div>
+    </div>
+
+    <!-- ============ CALCULATOR ============ -->
+    <section class="panel" aria-label="GPA and percentage calculator">
+      <div class="tabs" role="tablist" aria-label="Calculator mode">
+        <button class="tab" role="tab" id="tab-gpa" aria-controls="panel-gpa" aria-selected="true" type="button">GPA</button>
+        <button class="tab" role="tab" id="tab-cgpa" aria-controls="panel-cgpa" aria-selected="false" tabindex="-1" type="button">CGPA</button>
+        <button class="tab" role="tab" id="tab-pct" aria-controls="panel-pct" aria-selected="false" tabindex="-1" type="button">Percentage</button>
+      </div>
+
+      <div class="scalebar" id="scalebar">
+        <label for="scale">GPA scale <span>Pick the maximum your institution uses</span></label>
+        <select class="select" id="scale">
+          <option value="4.0">4.0 scale (A+ = 4.0)</option>
+          <option value="4.3">4.3 scale (A+ = 4.3)</option>
+        </select>
+      </div>
+
+      <!-- ===== GPA ===== -->
+      <div class="tab-panel show" id="panel-gpa" role="tabpanel" aria-labelledby="tab-gpa">
+        <div class="rows-head gpa-cols"><span>Course</span><span>Grade</span><span>Credits</span><span></span></div>
+        <div id="gpaRows"></div>
+        <div class="row-actions">
+          <button class="btn sm" type="button" data-add="gpa">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add course
+          </button>
+          <button class="btn sm ghost" type="button" data-reset="gpa">Reset</button>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs><linearGradient id="g-gpa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>
+              <circle class="ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="ring-fg" id="ring-gpa" cx="60" cy="60" r="52" transform="rotate(-90 60 60)" stroke="url(#g-gpa)"/>
+            </svg>
+            <div class="ring-text"><div class="big" id="big-gpa">—</div><div class="small" id="sub-gpa">GPA</div></div>
+          </div>
+          <div class="tiles">
+            <div class="tile hl"><div class="v" id="v-gpa-letter">—</div><div class="k">Letter equivalent</div></div>
+            <div class="tile"><div class="v" id="v-gpa-credits">0</div><div class="k">Total credits</div></div>
+            <div class="tile"><div class="v" id="v-gpa-points">0</div><div class="k">Quality points</div></div>
+            <div class="tile"><div class="v" id="v-gpa-count">0</div><div class="k">Courses counted</div></div>
+          </div>
+          <div class="result-foot">
+            <p class="hint" id="hint-gpa" style="margin:0">Add a grade and credits for at least one course to see your GPA.</p>
+            <button class="btn sm" type="button" data-copy="gpa"><span>Copy result</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== CGPA ===== -->
+      <div class="tab-panel" id="panel-cgpa" role="tabpanel" aria-labelledby="tab-cgpa" hidden>
+        <div class="rows-head cgpa-cols"><span>Semester</span><span>GPA</span><span>Credits</span><span></span></div>
+        <div id="cgpaRows"></div>
+        <div class="row-actions">
+          <button class="btn sm" type="button" data-add="cgpa">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add semester
+          </button>
+          <button class="btn sm ghost" type="button" data-reset="cgpa">Reset</button>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs><linearGradient id="g-cgpa" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>
+              <circle class="ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="ring-fg" id="ring-cgpa" cx="60" cy="60" r="52" transform="rotate(-90 60 60)" stroke="url(#g-cgpa)"/>
+            </svg>
+            <div class="ring-text"><div class="big" id="big-cgpa">—</div><div class="small">CGPA</div></div>
+          </div>
+          <div class="tiles">
+            <div class="tile hl"><div class="v" id="v-cgpa-letter">—</div><div class="k">Letter equivalent</div></div>
+            <div class="tile"><div class="v" id="v-cgpa-credits">0</div><div class="k">Total credits</div></div>
+            <div class="tile"><div class="v" id="v-cgpa-count">0</div><div class="k">Semesters counted</div></div>
+            <div class="tile"><div class="v" id="v-cgpa-best">—</div><div class="k">Best semester GPA</div></div>
+          </div>
+          <div class="result-foot">
+            <p class="hint" id="hint-cgpa" style="margin:0">Enter each semester's GPA and its credit hours to see your CGPA.</p>
+            <button class="btn sm" type="button" data-copy="cgpa"><span>Copy result</span></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ===== PERCENTAGE ===== -->
+      <div class="tab-panel" id="panel-pct" role="tabpanel" aria-labelledby="tab-pct" hidden>
+        <div class="rows-head pct-cols"><span>Subject</span><span>Obtained</span><span>Total</span><span></span></div>
+        <div id="pctRows"></div>
+        <div class="row-actions">
+          <button class="btn sm" type="button" data-add="pct">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add subject
+          </button>
+          <button class="btn sm ghost" type="button" data-reset="pct">Reset</button>
+        </div>
+        <div class="result" aria-live="polite">
+          <div class="ring-wrap">
+            <svg viewBox="0 0 120 120" aria-hidden="true">
+              <defs><linearGradient id="g-pct" x1="0" y1="0" x2="1" y2="1"><stop offset="0" style="stop-color:var(--c1)"/><stop offset="1" style="stop-color:var(--c2)"/></linearGradient></defs>
+              <circle class="ring-bg" cx="60" cy="60" r="52"/>
+              <circle class="ring-fg" id="ring-pct" cx="60" cy="60" r="52" transform="rotate(-90 60 60)" stroke="url(#g-pct)"/>
+            </svg>
+            <div class="ring-text"><div class="big" id="big-pct">—</div><div class="small">Overall</div></div>
+          </div>
+          <div class="tiles">
+            <div class="tile hl"><div class="v" id="v-pct-grade">—</div><div class="k">Grade</div></div>
+            <div class="tile"><div class="v" id="v-pct-obt">0</div><div class="k">Marks obtained</div></div>
+            <div class="tile"><div class="v" id="v-pct-tot">0</div><div class="k">Total marks</div></div>
+            <div class="tile"><div class="v" id="v-pct-count">0</div><div class="k">Subjects counted</div></div>
+          </div>
+          <div class="result-foot">
+            <p class="hint" id="hint-pct" style="margin:0">Enter your marks for at least one subject to see your percentage.</p>
+            <button class="btn sm" type="button" data-copy="pct"><span>Copy result</span></button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ AD (BOTTOM) ============ -->
+    <div class="ad-wrap" aria-label="Advertisement">
+      <div class="ad">
+        <span class="ad-label">Advertisement</span>
+        <span class="ad-size">Responsive banner · 728×90 / 320×100</span>
+      </div>
+    </div>
+
+    <!-- ============ INFO ============ -->
+    <section class="info">
+      <h2>How GPA is calculated</h2>
+      <p>Each letter grade has a point value. Multiply that value by the course's credit hours to get quality points, add them all up, then divide by the total credit hours. CGPA works the same way across semesters, using each semester's GPA and credits.</p>
+      <div class="table-wrap">
+        <table class="scale-table">
+          <thead><tr><th>Grade</th><th>A+</th><th>A</th><th>A-</th><th>B+</th><th>B</th><th>B-</th><th>C+</th><th>C</th><th>C-</th><th>D+</th><th>D</th><th>F</th></tr></thead>
+          <tbody>
+            <tr><td><b>Points</b></td><td>4.0 / 4.3</td><td>4.0</td><td>3.7</td><td>3.3</td><td>3.0</td><td>2.7</td><td>2.3</td><td>2.0</td><td>1.7</td><td>1.3</td><td>1.0</td><td>0.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p style="margin-top:12px">All calculations happen in your browser and nothing is stored or sent anywhere.</p>
+    </section>
+
+    <section class="info faq" aria-label="Frequently asked questions">
+      <h2>Frequently asked questions</h2>
+      <details>
+        <summary>What is the difference between GPA and CGPA?</summary>
+        <p>GPA usually covers a single term or semester. CGPA is the cumulative average across all your semesters, weighted by credit hours.</p>
+      </details>
+      <details>
+        <summary>How is the percentage calculated?</summary>
+        <p>The percentage is your total marks obtained divided by the total marks available, multiplied by 100. Subjects with different totals are combined fairly because totals are added together first.</p>
+      </details>
+      <details>
+        <summary>Will this match my university's official GPA?</summary>
+        <p>Not always. Grade points, rounding rules and the way repeated courses are handled differ between institutions, so treat the result as a close estimate and check your official transcript for the final number.</p>
+      </details>
+    </section>
+
+    <!-- ============ RELATED TOOLS ============ -->
+    <div class="related-head"><h2>More tools</h2><a href="index.html#tools" style="color:var(--accent);font-weight:600;font-size:.9rem">View all</a></div>
+    <div class="related">
+      <a class="rel" href="age.html" style="--rc1:#f97316;--rc2:#ef4444">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg></span>
+        <b>Age Calculator</b><span>Exact age and birthday countdown.</span>
+      </a>
+      <a class="rel" href="word.html" style="--rc1:#0ea5e9;--rc2:#6366f1">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h4.5"/></svg></span>
+        <b>Word Counter</b><span>Words, characters and reading time.</span>
+      </a>
+      <a class="rel" href="compress.html" style="--rc1:#ec4899;--rc2:#a855f7">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/></svg></span>
+        <b>Image Compressor</b><span>Shrink photos in your browser.</span>
+      </a>
+      <a class="rel" href="qr.html" style="--rc1:#6366f1;--rc2:#8b5cf6">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></svg></span>
+        <b>QR Code Generator</b><span>Links and text to QR codes.</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+          </span>
+          SmartTools <span class="brand-pro">Pro</span>
+        </a>
+        <p>Free, fast and private online tools that help you get everyday tasks done.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Tools</h5>
+        <ul>
+          <li><a href="age.html">Age Calculator</a></li>
+          <li><a href="word.html">Word Counter</a></li>
+          <li><a href="gpa.html">GPA Calculator</a></li>
+          <li><a href="compress.html">Image Compressor</a></li>
+          <li><a href="qr.html">QR Code Generator</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Legal</h5>
+        <ul>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="terms.html">Terms of Use</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="year">2026</span> SmartTools Pro. All rights reserved.</span>
+      <span class="status"><span class="dot"></span> All systems operational</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Theme toggle ---------- */
+  var root = document.documentElement;
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('stp-theme', next); } catch (e) {}
+  });
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  var $ = function (id) { return document.getElementById(id); };
+  var RING = 326.73;
+
+  /* ---------- Data ---------- */
+  var GRADE_POINTS = { 'A+': 4.0, 'A': 4.0, 'A-': 3.7, 'B+': 3.3, 'B': 3.0, 'B-': 2.7, 'C+': 2.3, 'C': 2.0, 'C-': 1.7, 'D+': 1.3, 'D': 1.0, 'F': 0 };
+  var GRADE_ORDER = ['A+', 'A', 'A-', 'B+', 'B', 'B-', 'C+', 'C', 'C-', 'D+', 'D', 'F'];
+  var summaries = { gpa: '', cgpa: '', pct: '' };
+  var state = { tab: 'gpa', scale: 4.0 };
+
+  function points(g) { return (g === 'A+' && state.scale === 4.3) ? 4.3 : GRADE_POINTS[g]; }
+
+  function letterFromGpa(g) {
+    if (g >= 3.85) return 'A';
+    if (g >= 3.5) return 'A-';
+    if (g >= 3.15) return 'B+';
+    if (g >= 2.85) return 'B';
+    if (g >= 2.5) return 'B-';
+    if (g >= 2.15) return 'C+';
+    if (g >= 1.85) return 'C';
+    if (g >= 1.5) return 'C-';
+    if (g >= 1.15) return 'D+';
+    if (g >= 0.85) return 'D';
+    return 'F';
+  }
+  function gradeFromPct(p) {
+    if (p >= 90) return 'A+';
+    if (p >= 85) return 'A';
+    if (p >= 80) return 'A-';
+    if (p >= 75) return 'B+';
+    if (p >= 70) return 'B';
+    if (p >= 65) return 'B-';
+    if (p >= 60) return 'C+';
+    if (p >= 55) return 'C';
+    if (p >= 50) return 'C-';
+    if (p >= 45) return 'D';
+    return 'F';
+  }
+
+  function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
+  function r2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
+  function trim(n) { return (Math.round(n * 100) / 100).toString(); }
+  function setRing(id, frac) {
+    var f = Math.max(0, Math.min(1, frac || 0));
+    $(id).style.strokeDashoffset = RING * (1 - f);
+  }
+  function escapeAttr(s) { return s.replace(/"/g, '&quot;'); }
+
+  /* ---------- Row builders ---------- */
+  var RM_ICON = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>';
+
+  function gradeOptions() {
+    return '<option value="">Grade</option>' + GRADE_ORDER.map(function (g) { return '<option value="' + g + '">' + g + '</option>'; }).join('');
+  }
+
+  var builders = {
+    gpa: function (i) {
+      return '<input class="input name" type="text" placeholder="Course ' + i + '" aria-label="Course name" maxlength="60">' +
+             '<select class="select grade" aria-label="Grade">' + gradeOptions() + '</select>' +
+             '<input class="input credits" type="number" min="0" max="30" step="0.5" value="3" placeholder="Credits" aria-label="Credit hours" inputmode="decimal">' +
+             '<button class="rm" type="button" aria-label="Remove course" title="Remove">' + RM_ICON + '</button>';
+    },
+    cgpa: function (i) {
+      return '<span class="sem-label">Semester ' + i + '</span>' +
+             '<input class="input sgpa" type="number" min="0" max="4.3" step="0.01" placeholder="GPA" aria-label="Semester GPA" inputmode="decimal">' +
+             '<input class="input credits" type="number" min="0" max="40" step="0.5" placeholder="Credits" aria-label="Semester credits" inputmode="decimal">' +
+             '<button class="rm" type="button" aria-label="Remove semester" title="Remove">' + RM_ICON + '</button>';
+    },
+    pct: function (i) {
+      return '<input class="input name" type="text" placeholder="Subject ' + i + '" aria-label="Subject name" maxlength="60">' +
+             '<input class="input obt" type="number" min="0" step="any" placeholder="Obtained" aria-label="Marks obtained" inputmode="decimal">' +
+             '<input class="input tot" type="number" min="0" step="any" value="100" placeholder="Total" aria-label="Total marks" inputmode="decimal">' +
+             '<button class="rm" type="button" aria-label="Remove subject" title="Remove">' + RM_ICON + '</button>';
+    }
+  };
+  var containers = { gpa: $('gpaRows'), cgpa: $('cgpaRows'), pct: $('pctRows') };
+  var defaults = { gpa: 4, cgpa: 4, pct: 5 };
+  var colClass = { gpa: 'gpa-cols', cgpa: 'cgpa-cols', pct: 'pct-cols' };
+
+  function addRow(kind, focus) {
+    var c = containers[kind];
+    var row = document.createElement('div');
+    row.className = 'row ' + colClass[kind];
+    row.innerHTML = builders[kind](c.children.length + 1);
+    c.appendChild(row);
+    if (focus) { var f = row.querySelector('input,select'); if (f && f.type !== 'hidden') f.focus(); }
+  }
+  function renumber(kind) {
+    var rows = containers[kind].children;
+    for (var i = 0; i < rows.length; i++) {
+      var label = rows[i].querySelector('.sem-label');
+      if (label) label.textContent = 'Semester ' + (i + 1);
+      var name = rows[i].querySelector('.name');
+      if (name) name.placeholder = (kind === 'gpa' ? 'Course ' : 'Subject ') + (i + 1);
+    }
+  }
+  function resetRows(kind) {
+    containers[kind].innerHTML = '';
+    for (var i = 0; i < defaults[kind]; i++) addRow(kind, false);
+    compute(kind);
+  }
+
+  /* ---------- Calculations ---------- */
+  function computeGpa() {
+    var credits = 0, qp = 0, count = 0;
+    Array.prototype.forEach.call(containers.gpa.children, function (row) {
+      var g = row.querySelector('.grade').value;
+      var cr = num(row.querySelector('.credits').value);
+      if (g && cr !== null && cr > 0) { credits += cr; qp += points(g) * cr; count++; }
+    });
+    var ok = credits > 0;
+    var gpa = ok ? qp / credits : 0;
+    $('big-gpa').textContent = ok ? r2(gpa) : '—';
+    $('sub-gpa').textContent = 'of ' + state.scale.toFixed(1);
+    setRing('ring-gpa', ok ? gpa / state.scale : 0);
+    $('v-gpa-letter').textContent = ok ? letterFromGpa(gpa) : '—';
+    $('v-gpa-credits').textContent = trim(credits);
+    $('v-gpa-points').textContent = trim(qp);
+    $('v-gpa-count').textContent = count;
+    $('hint-gpa').textContent = ok ? 'GPA = quality points ÷ total credits = ' + trim(qp) + ' ÷ ' + trim(credits) + '.' : 'Add a grade and credits for at least one course to see your GPA.';
+    summaries.gpa = ok ? 'My GPA is ' + r2(gpa) + ' / ' + state.scale.toFixed(1) + ' (' + trim(credits) + ' credits, ' + count + ' courses) — SmartTools Pro' : '';
+  }
+
+  function computeCgpa() {
+    var credits = 0, qp = 0, count = 0, best = null;
+    Array.prototype.forEach.call(containers.cgpa.children, function (row) {
+      var inp = row.querySelector('.sgpa');
+      var g = num(inp.value), cr = num(row.querySelector('.credits').value);
+      var bad = g !== null && (g < 0 || g > state.scale);
+      inp.classList.toggle('invalid', bad);
+      if (!bad && g !== null && cr !== null && cr > 0) {
+        credits += cr; qp += g * cr; count++;
+        if (best === null || g > best) best = g;
+      }
+    });
+    var ok = credits > 0;
+    var cg = ok ? qp / credits : 0;
+    $('big-cgpa').textContent = ok ? r2(cg) : '—';
+    setRing('ring-cgpa', ok ? cg / state.scale : 0);
+    $('v-cgpa-letter').textContent = ok ? letterFromGpa(cg) : '—';
+    $('v-cgpa-credits').textContent = trim(credits);
+    $('v-cgpa-count').textContent = count;
+    $('v-cgpa-best').textContent = best !== null ? r2(best) : '—';
+    $('hint-cgpa').textContent = ok ? 'CGPA = total quality points ÷ total credits across ' + count + ' semester' + (count === 1 ? '' : 's') + '. Scale: ' + state.scale.toFixed(1) + '.' : "Enter each semester's GPA and its credit hours to see your CGPA.";
+    summaries.cgpa = ok ? 'My CGPA is ' + r2(cg) + ' / ' + state.scale.toFixed(1) + ' across ' + count + ' semesters — SmartTools Pro' : '';
+  }
+
+  function computePct() {
+    var obtSum = 0, totSum = 0, count = 0;
+    Array.prototype.forEach.call(containers.pct.children, function (row) {
+      var oi = row.querySelector('.obt'), ti = row.querySelector('.tot');
+      var o = num(oi.value), t = num(ti.value);
+      var bad = o !== null && t !== null && (o < 0 || t <= 0 || o > t);
+      oi.classList.toggle('invalid', bad);
+      if (!bad && o !== null && t !== null && t > 0) { obtSum += o; totSum += t; count++; }
+    });
+    var ok = totSum > 0;
+    var pct = ok ? (obtSum / totSum) * 100 : 0;
+    $('big-pct').textContent = ok ? trim(pct) + '%' : '—';
+    setRing('ring-pct', ok ? pct / 100 : 0);
+    $('v-pct-grade').textContent = ok ? gradeFromPct(pct) : '—';
+    $('v-pct-obt').textContent = trim(obtSum);
+    $('v-pct-tot').textContent = trim(totSum);
+    $('v-pct-count').textContent = count;
+    $('hint-pct').textContent = ok ? 'Percentage = ' + trim(obtSum) + ' ÷ ' + trim(totSum) + ' × 100. Grade bands are typical; yours may differ.' : 'Enter your marks for at least one subject to see your percentage.';
+    summaries.pct = ok ? 'My overall percentage is ' + trim(pct) + '% (' + trim(obtSum) + '/' + trim(totSum) + ') — SmartTools Pro' : '';
+  }
+
+  function compute(kind) {
+    if (kind === 'gpa') computeGpa();
+    else if (kind === 'cgpa') computeCgpa();
+    else computePct();
+  }
+
+  /* ---------- Events ---------- */
+  Object.keys(containers).forEach(function (kind) {
+    var c = containers[kind];
+    c.addEventListener('input', function () { compute(kind); });
+    c.addEventListener('change', function () { compute(kind); });
+    c.addEventListener('click', function (e) {
+      var btn = e.target.closest('.rm');
+      if (!btn) return;
+      var row = btn.closest('.row');
+      if (c.children.length <= 1) {
+        Array.prototype.forEach.call(row.querySelectorAll('input,select'), function (el) {
+          if (el.classList.contains('credits') && kind === 'gpa') el.value = '3';
+          else if (el.classList.contains('tot')) el.value = '100';
+          else el.value = '';
+        });
+      } else { row.remove(); renumber(kind); }
+      compute(kind);
+    });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-add]'), function (b) {
+    b.addEventListener('click', function () { addRow(b.dataset.add, true); });
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('[data-reset]'), function (b) {
+    b.addEventListener('click', function () { resetRows(b.dataset.reset); });
+  });
+
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy]'), function (b) {
+    b.addEventListener('click', function () {
+      var text = summaries[b.dataset.copy];
+      var label = b.querySelector('span');
+      function done(msg) { label.textContent = msg; setTimeout(function () { label.textContent = 'Copy result'; }, 1600); }
+      if (!text) { done('Nothing to copy'); return; }
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () { done('Copied!'); }, function () { done('Copy failed'); });
+      } else {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          done(ok ? 'Copied!' : 'Copy failed');
+        } catch (err) { done('Copy failed'); }
+      }
+    });
+  });
+
+  $('scale').addEventListener('change', function (e) {
+    state.scale = parseFloat(e.target.value);
+    computeGpa(); computeCgpa();
+  });
+
+  /* ---------- Tabs ---------- */
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.tab'));
+  var tabKeys = ['gpa', 'cgpa', 'pct'];
+  function selectTab(key, focus) {
+    state.tab = key;
+    tabs.forEach(function (t, i) {
+      var on = tabKeys[i] === key;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      var p = $('panel-' + tabKeys[i]);
+      p.hidden = !on;
+      p.classList.toggle('show', on);
+      if (on && focus) t.focus();
+    });
+    $('scalebar').hidden = key === 'pct';
+    compute(key);
+  }
+  tabs.forEach(function (t, i) {
+    t.addEventListener('click', function () { selectTab(tabKeys[i], false); });
+    t.addEventListener('keydown', function (e) {
+      var idx = i;
+      if (e.key === 'ArrowRight') idx = (i + 1) % tabs.length;
+      else if (e.key === 'ArrowLeft') idx = (i - 1 + tabs.length) % tabs.length;
+      else return;
+      e.preventDefault();
+      selectTab(tabKeys[idx], true);
+    });
+  });
+
+  /* ---------- Init ---------- */
+  ['gpa', 'cgpa', 'pct'].forEach(function (k) { resetRows(k); });
+  selectTab('gpa', false);
+})();
+</script>
+</body>
+</html>

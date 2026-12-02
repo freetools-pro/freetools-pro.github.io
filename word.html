@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Word Counter — Words, Characters &amp; Reading Time | SmartTools Pro</title>
+<meta name="description" content="Free online word counter. Count words, characters, sentences and paragraphs instantly, see reading and speaking time, and find your top keywords.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var theme = null;
+    try { theme = localStorage.getItem('stp-theme'); } catch (e) {}
+    if (!theme) {
+      theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+<style>
+  :root {
+    --bg: #fafafa;
+    --bg-elev: rgba(255, 255, 255, 0.72);
+    --surface: #ffffff;
+    --surface-2: #f4f5f8;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text: #0b0d12;
+    --text-muted: #5b6272;
+    --text-faint: #8a91a1;
+    --accent: #5b5bf0;
+    --accent-2: #8b5cf6;
+    --accent-soft: rgba(91, 91, 240, 0.10);
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.04);
+    --shadow-lg: 0 24px 48px -16px rgba(16, 24, 40, 0.22), 0 4px 12px rgba(16, 24, 40, 0.06);
+    --grid-line: rgba(15, 23, 42, 0.045);
+    --glow-1: rgba(14, 165, 233, 0.16);
+    --glow-2: rgba(99, 102, 241, 0.14);
+    --ad-bg: repeating-linear-gradient(135deg, rgba(15,23,42,0.025) 0 10px, transparent 10px 20px);
+    --radius: 16px;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --c1: #0ea5e9; --c2: #6366f1; /* this tool's colour pair */
+  }
+  [data-theme="dark"] {
+    --bg: #07080b;
+    --bg-elev: rgba(16, 18, 24, 0.66);
+    --surface: #0f1116;
+    --surface-2: #161922;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f4f5f8;
+    --text-muted: #a0a6b5;
+    --text-faint: #6d7384;
+    --accent: #8587ff;
+    --accent-2: #a78bfa;
+    --accent-soft: rgba(133, 135, 255, 0.14);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 10px 28px -10px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 28px 56px -16px rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.35);
+    --grid-line: rgba(255, 255, 255, 0.04);
+    --glow-1: rgba(14, 165, 233, 0.16);
+    --glow-2: rgba(99, 102, 241, 0.18);
+    --ad-bg: repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 10px, transparent 10px 20px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased;
+    transition: background .35s var(--ease), color .35s var(--ease); overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, textarea { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+  .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .narrow { max-width: 900px; }
+
+  /* ---------- Navbar ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 50; background: var(--bg-elev);
+    backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+    border-bottom: 1px solid var(--border); transition: background .35s var(--ease), border-color .35s var(--ease);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 1.08rem; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: #fff; box-shadow: 0 6px 16px -4px var(--accent);
+  }
+  .brand-pro { font-size: .64rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 2px 7px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
+  .nav-links { display: flex; align-items: center; gap: 4px; }
+  .nav-links a { padding: 8px 14px; border-radius: 8px; font-size: .92rem; font-weight: 500; color: var(--text-muted); transition: color .2s, background .2s; }
+  .nav-links a:hover { color: var(--text); background: var(--accent-soft); }
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow-sm);
+    transition: transform .2s var(--ease), border-color .2s, box-shadow .2s;
+  }
+  .icon-btn:hover { transform: translateY(-1px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+  .icon-btn:active { transform: scale(.95); }
+  .theme-toggle .sun, .theme-toggle .moon { grid-area: 1/1; transition: transform .45s var(--ease), opacity .3s; }
+  [data-theme="light"] .theme-toggle .moon { transform: rotate(-90deg) scale(.4); opacity: 0; }
+  [data-theme="dark"] .theme-toggle .sun { transform: rotate(90deg) scale(.4); opacity: 0; }
+
+  /* ---------- Tool hero ---------- */
+  .tool-hero { position: relative; padding: 48px 0 28px; text-align: center; isolation: isolate; }
+  .tool-hero::before {
+    content: ""; position: absolute; inset: 0; z-index: -2;
+    background: radial-gradient(600px 280px at 20% 0%, var(--glow-1), transparent 70%), radial-gradient(500px 260px at 85% 10%, var(--glow-2), transparent 70%);
+  }
+  .tool-hero::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
+            mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
+  }
+  .crumbs { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-faint); margin-bottom: 22px; }
+  .crumbs a { color: var(--text-muted); font-weight: 500; transition: color .2s; }
+  .crumbs a:hover { color: var(--text); }
+  .tool-icon {
+    width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 20px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 14px 28px -10px var(--c1);
+  }
+  .badge {
+    display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px;
+    color: var(--c1); background: color-mix(in srgb, var(--c1) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c1) 25%, transparent); margin-bottom: 14px;
+  }
+  h1 { margin: 0 auto 12px; max-width: 700px; font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; }
+  .gradient-text { background: linear-gradient(120deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .subtitle { margin: 0 auto; max-width: 560px; color: var(--text-muted); font-size: clamp(.98rem, 2.2vw, 1.1rem); }
+
+  /* ---------- Ads ---------- */
+  .ad-wrap { margin: 28px 0; }
+  .ad {
+    display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 100px;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--ad-bg), var(--surface);
+    color: var(--text-faint); text-align: center; padding: 14px; max-width: 970px; margin-inline: auto;
+    transition: background .35s var(--ease), border-color .35s var(--ease);
+  }
+  .ad-label { font-size: .68rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  .ad-size { font-size: .78rem; margin-top: 2px; opacity: .8; }
+  @media (min-width: 768px) { .ad { min-height: 110px; } }
+
+  /* ---------- Tool panel ---------- */
+  .panel {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 22px; padding: 24px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow-md);
+  }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; align-items: center; }
+  .toolbar .spacer { flex: 1; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 38px; padding: 0 14px; border-radius: 10px;
+    font-size: .84rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    transition: transform .2s var(--ease), box-shadow .25s var(--ease), border-color .2s, background .2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .btn:active { transform: scale(.96); }
+  .btn.primary { border: 0; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 8px 18px -8px var(--c1); }
+  .btn.ghost { color: var(--text-muted); }
+  .btn.danger:hover { color: #e5484d; border-color: #e5484d; }
+  .divider { width: 1px; height: 22px; background: var(--border-strong); margin: 0 4px; }
+
+  .editor {
+    width: 100%; min-height: 280px; resize: vertical; padding: 18px; border-radius: 14px; border: 1px solid var(--border-strong);
+    background: var(--surface); color: var(--text); font-size: 1rem; line-height: 1.7;
+    transition: border-color .2s, box-shadow .25s var(--ease);
+  }
+  .editor::placeholder { color: var(--text-faint); }
+  .editor:focus { outline: 0; border-color: var(--c1); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c1) 16%, transparent); }
+
+  /* Live stats */
+  .stats-main { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 16px; }
+  .stat-big { position: relative; padding: 18px 12px; text-align: center; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); overflow: hidden; transition: transform .25s var(--ease), border-color .2s; }
+  .stat-big:hover { transform: translateY(-3px); border-color: var(--border-strong); }
+  .stat-big:first-child { background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; border: 0; box-shadow: 0 14px 28px -12px var(--c1); }
+  .stat-big .num { font-size: clamp(1.7rem, 4.5vw, 2.4rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .stat-big .lbl { margin-top: 4px; font-size: .74rem; font-weight: 600; text-transform: uppercase; letter-spacing: .1em; opacity: .75; }
+
+  .stats-sub { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 12px; }
+  .stat { padding: 14px 16px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+  .stat .v { font-size: 1.02rem; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; word-break: break-word; }
+  .stat .k { font-size: .76rem; color: var(--text-muted); margin-top: 2px; }
+
+  /* Goal */
+  .goal { margin-top: 16px; padding: 16px 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+  .goal-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .goal-top label { font-size: .88rem; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .goal-input {
+    width: 100px; height: 36px; padding: 0 10px; border-radius: 9px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+    font-size: .9rem; font-weight: 600;
+  }
+  .goal-input:focus { outline: 0; border-color: var(--c1); box-shadow: 0 0 0 3px color-mix(in srgb, var(--c1) 16%, transparent); }
+  .goal-text { font-size: .85rem; color: var(--text-muted); }
+  .progress { height: 10px; border-radius: 999px; background: var(--surface-2); margin-top: 12px; overflow: hidden; }
+  .progress > i { display: block; height: 100%; width: 0; border-radius: inherit; background: linear-gradient(90deg, var(--c1), var(--c2)); transition: width .4s var(--ease); }
+  .progress.done > i { background: linear-gradient(90deg, #10b981, #22c55e); }
+
+  /* Keywords */
+  .keywords { margin-top: 16px; padding: 18px; border-radius: 14px; background: var(--surface); border: 1px solid var(--border); }
+  .keywords h3 { margin: 0 0 12px; font-size: 1rem; letter-spacing: -0.01em; display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .keywords h3 span { font-size: .76rem; font-weight: 500; color: var(--text-faint); }
+  .kw-list { display: grid; gap: 10px; }
+  .kw { display: grid; grid-template-columns: minmax(80px, 150px) 1fr auto; gap: 12px; align-items: center; font-size: .88rem; }
+  .kw .w { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kw .bar { height: 8px; border-radius: 999px; background: var(--surface-2); overflow: hidden; }
+  .kw .bar i { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--c1), var(--c2)); transition: width .4s var(--ease); }
+  .kw .n { color: var(--text-muted); font-variant-numeric: tabular-nums; font-size: .8rem; white-space: nowrap; }
+  .kw-empty { color: var(--text-faint); font-size: .9rem; }
+
+  /* ---------- Info / related ---------- */
+  .info { margin-top: 48px; }
+  .info h2 { font-size: 1.4rem; letter-spacing: -0.03em; margin: 0 0 10px; }
+  .info p { color: var(--text-muted); margin: 0 0 12px; }
+  .faq details { border: 1px solid var(--border); background: var(--surface); border-radius: 14px; padding: 4px 18px; margin-bottom: 10px; transition: border-color .2s; }
+  .faq details[open] { border-color: var(--border-strong); }
+  .faq summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-size: 1.3rem; color: var(--text-faint); transition: transform .3s var(--ease); }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { padding-bottom: 14px; }
+
+  .related-head { display: flex; justify-content: space-between; align-items: baseline; margin: 48px 0 18px; }
+  .related-head h2 { margin: 0; font-size: 1.4rem; letter-spacing: -0.03em; }
+  .related { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .rel {
+    --rc1: var(--accent); --rc2: var(--accent-2);
+    display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--bg-elev); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow-sm);
+    transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .2s;
+  }
+  .rel:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--rc1) 40%, var(--border)); }
+  .rel .ri { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--rc1), var(--rc2)); box-shadow: 0 8px 16px -6px var(--rc1); }
+  .rel b { font-size: .95rem; letter-spacing: -0.01em; }
+  .rel span { font-size: .82rem; color: var(--text-muted); }
+
+  /* ---------- Footer ---------- */
+  footer { margin-top: 72px; border-top: 1px solid var(--border); background: var(--surface); transition: background .35s var(--ease); }
+  .footer-grid { display: grid; grid-template-columns: 1.6fr 1fr 1fr 1fr; gap: 40px; padding: 56px 0 40px; }
+  .footer-brand p { color: var(--text-muted); font-size: .92rem; max-width: 300px; margin: 14px 0 0; }
+  .footer-col h5 { margin: 0 0 14px; font-size: .78rem; text-transform: uppercase; letter-spacing: .1em; color: var(--text-faint); font-weight: 600; }
+  .footer-col ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .footer-col a { color: var(--text-muted); font-size: .92rem; transition: color .2s, padding-left .2s var(--ease); }
+  .footer-col a:hover { color: var(--text); padding-left: 4px; }
+  .footer-bottom { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 22px 0 30px; border-top: 1px solid var(--border); color: var(--text-faint); font-size: .85rem; }
+  .status { display: inline-flex; align-items: center; gap: 8px; }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #22c55e; box-shadow: 0 0 0 4px rgba(34,197,94,.18); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .footer-grid { grid-template-columns: 1fr 1fr; gap: 32px; }
+    .footer-brand { grid-column: 1 / -1; }
+    .related { grid-template-columns: 1fr 1fr; }
+    .stats-sub { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 720px) { .nav-links { display: none; } }
+  @media (max-width: 560px) {
+    .container { padding: 0 16px; }
+    .tool-hero { padding: 32px 0 20px; }
+    .panel { padding: 16px; border-radius: 18px; }
+    .stats-main { grid-template-columns: 1fr 1fr; }
+    .toolbar .spacer, .toolbar .divider { display: none; }
+    .toolbar .btn { flex: 1 1 auto; }
+    .editor { min-height: 220px; padding: 14px; }
+    .kw { grid-template-columns: 90px 1fr auto; gap: 8px; }
+    .footer-bottom { flex-direction: column; align-items: flex-start; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<header class="nav">
+  <div class="container nav-inner">
+    <a href="index.html" class="brand" aria-label="SmartTools Pro home">
+      <span class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      </span>
+      SmartTools <span class="brand-pro">Pro</span>
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html#tools">All tools</a>
+      <a href="index.html#features">Why us</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ TOOL HERO ============ -->
+  <section class="tool-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">Home</a> <span>/</span> <a href="index.html#tools">Tools</a> <span>/</span> <span>Word Counter</span></div>
+      <div class="tool-icon">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h4.5"/></svg>
+      </div>
+      <div><span class="badge">Utility</span></div>
+      <h1>Word <span class="gradient-text">Counter</span></h1>
+      <p class="subtitle">Type or paste your text and watch the words, characters, sentences and reading time update live.</p>
+    </div>
+  </section>
+
+  <div class="container narrow">
+    <!-- ============ AD (TOP) ============ -->
+    <div class="ad-wrap" aria-label="Advertisement">
+      <div class="ad">
+        <span class="ad-label">Advertisement</span>
+        <span class="ad-size">Responsive banner · 728×90 / 320×100</span>
+      </div>
+    </div>
+
+    <!-- ============ WORD COUNTER ============ -->
+    <section class="panel" aria-label="Word counter">
+      <div class="toolbar" role="toolbar" aria-label="Text actions">
+        <button class="btn" type="button" id="pasteBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/></svg>
+          Paste
+        </button>
+        <button class="btn" type="button" id="copyBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>
+          <span id="copyLabel">Copy</span>
+        </button>
+        <button class="btn" type="button" id="downloadBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+          .txt
+        </button>
+        <span class="divider" aria-hidden="true"></span>
+        <button class="btn ghost" type="button" data-case="upper" title="UPPERCASE">AA</button>
+        <button class="btn ghost" type="button" data-case="lower" title="lowercase">aa</button>
+        <button class="btn ghost" type="button" data-case="title" title="Title Case">Aa</button>
+        <button class="btn ghost" type="button" data-case="sentence" title="Sentence case">A.</button>
+        <span class="spacer"></span>
+        <button class="btn ghost danger" type="button" id="clearBtn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+          Clear
+        </button>
+      </div>
+
+      <label for="editor" class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)">Your text</label>
+      <textarea class="editor" id="editor" placeholder="Start typing or paste your text here…" spellcheck="true"></textarea>
+
+      <div class="stats-main" aria-live="polite">
+        <div class="stat-big"><div class="num" id="words">0</div><div class="lbl">Words</div></div>
+        <div class="stat-big"><div class="num" id="chars">0</div><div class="lbl">Characters</div></div>
+        <div class="stat-big"><div class="num" id="sentences">0</div><div class="lbl">Sentences</div></div>
+        <div class="stat-big"><div class="num" id="paragraphs">0</div><div class="lbl">Paragraphs</div></div>
+      </div>
+
+      <div class="stats-sub">
+        <div class="stat"><div class="v" id="charsNoSpace">0</div><div class="k">Characters (no spaces)</div></div>
+        <div class="stat"><div class="v" id="readTime">0 sec</div><div class="k">Reading time</div></div>
+        <div class="stat"><div class="v" id="speakTime">0 sec</div><div class="k">Speaking time</div></div>
+        <div class="stat"><div class="v" id="avgLen">0</div><div class="k">Avg. word length</div></div>
+        <div class="stat"><div class="v" id="lines">0</div><div class="k">Lines</div></div>
+        <div class="stat"><div class="v" id="unique">0</div><div class="k">Unique words</div></div>
+        <div class="stat"><div class="v" id="longest">—</div><div class="k">Longest word</div></div>
+        <div class="stat"><div class="v" id="avgSent">0</div><div class="k">Words per sentence</div></div>
+      </div>
+
+      <div class="goal">
+        <div class="goal-top">
+          <label for="goalInput">Word goal
+            <input class="goal-input" id="goalInput" type="number" min="0" step="50" placeholder="e.g. 500" inputmode="numeric">
+          </label>
+          <span class="goal-text" id="goalText">Set a target to track your progress.</span>
+        </div>
+        <div class="progress" id="goalBar"><i></i></div>
+      </div>
+
+      <div class="keywords">
+        <h3>Top keywords <span>Common filler words are ignored</span></h3>
+        <div class="kw-list" id="kwList"><div class="kw-empty">Start typing to see your most-used words.</div></div>
+      </div>
+    </section>
+
+    <!-- ============ AD (BOTTOM) ============ -->
+    <div class="ad-wrap" aria-label="Advertisement">
+      <div class="ad">
+        <span class="ad-label">Advertisement</span>
+        <span class="ad-size">Responsive banner · 728×90 / 320×100</span>
+      </div>
+    </div>
+
+    <!-- ============ INFO ============ -->
+    <section class="info">
+      <h2>About this word counter</h2>
+      <p>This tool counts words, characters, sentences, paragraphs and lines as you type. It also estimates how long your text takes to read aloud or silently, and lists the keywords you use most so you can spot repetition.</p>
+      <p>Your text stays on your device. Nothing you type or paste is uploaded or stored.</p>
+    </section>
+
+    <section class="info faq" aria-label="Frequently asked questions">
+      <h2>Frequently asked questions</h2>
+      <details>
+        <summary>How is a word counted?</summary>
+        <p>A word is any run of letters or numbers, including ones joined by an apostrophe or a hyphen, such as "don't" or "well-known". Punctuation on its own is not counted.</p>
+      </details>
+      <details>
+        <summary>How is reading time estimated?</summary>
+        <p>Reading time assumes about 238 words per minute for silent reading, and speaking time assumes about 130 words per minute. Real speeds vary from person to person.</p>
+      </details>
+      <details>
+        <summary>Does it work with other languages?</summary>
+        <p>Yes for the character, line and paragraph counts, and for languages that separate words with spaces. Languages written without spaces, such as Chinese or Japanese, will show less accurate word counts.</p>
+      </details>
+    </section>
+
+    <!-- ============ RELATED TOOLS ============ -->
+    <div class="related-head"><h2>More tools</h2><a href="index.html#tools" style="color:var(--accent);font-weight:600;font-size:.9rem">View all</a></div>
+    <div class="related">
+      <a class="rel" href="age.html" style="--rc1:#f97316;--rc2:#ef4444">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="16.5" rx="3"/><path d="M8 2.5v4M16 2.5v4M3 10h18"/></svg></span>
+        <b>Age Calculator</b><span>Exact age and birthday countdown.</span>
+      </a>
+      <a class="rel" href="gpa.html" style="--rc1:#10b981;--rc2:#0d9488">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2 9 10-5 10 5-10 5z"/><path d="M6 11.5V16c0 1.4 2.7 3 6 3s6-1.6 6-3v-4.5"/><path d="M22 9v6"/></svg></span>
+        <b>GPA Calculator</b><span>Grades, GPA and percentages.</span>
+      </a>
+      <a class="rel" href="compress.html" style="--rc1:#ec4899;--rc2:#a855f7">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/></svg></span>
+        <b>Image Compressor</b><span>Shrink photos in your browser.</span>
+      </a>
+      <a class="rel" href="qr.html" style="--rc1:#6366f1;--rc2:#8b5cf6">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></svg></span>
+        <b>QR Code Generator</b><span>Links and text to QR codes.</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<footer>
+  <div class="container">
+    <div class="footer-grid">
+      <div class="footer-brand">
+        <a href="index.html" class="brand">
+          <span class="brand-mark">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+          </span>
+          SmartTools <span class="brand-pro">Pro</span>
+        </a>
+        <p>Free, fast and private online tools that help you get everyday tasks done.</p>
+      </div>
+      <div class="footer-col">
+        <h5>Tools</h5>
+        <ul>
+          <li><a href="age.html">Age Calculator</a></li>
+          <li><a href="word.html">Word Counter</a></li>
+          <li><a href="gpa.html">GPA Calculator</a></li>
+          <li><a href="compress.html">Image Compressor</a></li>
+          <li><a href="qr.html">QR Code Generator</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Company</h5>
+        <ul>
+          <li><a href="about.html">About</a></li>
+          <li><a href="contact.html">Contact</a></li>
+        </ul>
+      </div>
+      <div class="footer-col">
+        <h5>Legal</h5>
+        <ul>
+          <li><a href="privacy.html">Privacy Policy</a></li>
+          <li><a href="terms.html">Terms of Use</a></li>
+        </ul>
+      </div>
+    </div>
+    <div class="footer-bottom">
+      <span>&copy; <span id="year">2026</span> SmartTools Pro. All rights reserved.</span>
+      <span class="status"><span class="dot"></span> All systems operational</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------- Theme toggle ---------- */
+  var root = document.documentElement;
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('stp-theme', next); } catch (e) {}
+  });
+  document.getElementById('year').textContent = new Date().getFullYear();
+
+  /* ---------- Elements ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var editor = $('editor');
+  var goalInput = $('goalInput');
+  var goalBar = $('goalBar');
+
+  var WPM_READ = 238, WPM_SPEAK = 130;
+  var STOP = new Set(('a an and are as at be but by for from had has have he her his i if in into is it its me my no not of on or our she so that the their them then there these they this to too us was we were what when which who will with you your would could should about than also just can do does did been being am over such very more most some any each other only own same up out off how why where while').split(' '));
+
+  var WORD_RE;
+  try { WORD_RE = new RegExp("[\\p{L}\\p{N}]+(?:['\u2019\\-][\\p{L}\\p{N}]+)*", 'gu'); }
+  catch (e) { WORD_RE = /[A-Za-z0-9]+(?:['\u2019\-][A-Za-z0-9]+)*/g; }
+
+  function fmt(n) { return n.toLocaleString('en-US'); }
+
+  function duration(minutes) {
+    var secs = Math.round(minutes * 60);
+    if (secs <= 0) return '0 sec';
+    if (secs < 60) return secs + ' sec';
+    var m = Math.floor(secs / 60), s = secs % 60;
+    return m + ' min' + (s ? ' ' + s + ' sec' : '');
+  }
+
+  function escapeHtml(s) {
+    return s.replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ---------- Analysis ---------- */
+  function analyze() {
+    var text = editor.value;
+    var words = text.match(WORD_RE) || [];
+    var wordCount = words.length;
+
+    var chars = Array.from(text).length;
+    var charsNoSpace = Array.from(text.replace(/\s/g, '')).length;
+
+    var sentences = (text.match(/[^.!?\u2026]+[.!?\u2026]+(?=\s|$)|[^.!?\u2026]+$/g) || []).filter(function (s) { return /[\p{L}\p{N}]/u.test(s); }).length;
+    var paragraphs = text.split(/\n\s*\n/).filter(function (p) { return p.trim().length > 0; }).length;
+    var lines = text.split(/\r?\n/).filter(function (l) { return l.trim().length > 0; }).length;
+
+    var freq = Object.create(null), unique = 0, totalLetters = 0, longest = '';
+    words.forEach(function (w) {
+      var lw = w.toLowerCase();
+      if (!freq[lw]) { freq[lw] = 0; unique++; }
+      freq[lw]++;
+      totalLetters += w.replace(/['\u2019\-]/g, '').length;
+      if (w.length > longest.length) longest = w;
+    });
+
+    $('words').textContent = fmt(wordCount);
+    $('chars').textContent = fmt(chars);
+    $('sentences').textContent = fmt(sentences);
+    $('paragraphs').textContent = fmt(paragraphs);
+    $('charsNoSpace').textContent = fmt(charsNoSpace);
+    $('readTime').textContent = duration(wordCount / WPM_READ);
+    $('speakTime').textContent = duration(wordCount / WPM_SPEAK);
+    $('avgLen').textContent = wordCount ? (totalLetters / wordCount).toFixed(1) : '0';
+    $('lines').textContent = fmt(lines);
+    $('unique').textContent = fmt(unique);
+    $('longest').textContent = longest || '—';
+    $('avgSent').textContent = sentences ? (wordCount / sentences).toFixed(1) : '0';
+
+    renderGoal(wordCount);
+    renderKeywords(freq, wordCount);
+  }
+
+  function renderGoal(wordCount) {
+    var goal = parseInt(goalInput.value, 10);
+    var bar = goalBar.firstElementChild;
+    if (!goal || goal <= 0) {
+      bar.style.width = '0';
+      goalBar.classList.remove('done');
+      $('goalText').textContent = 'Set a target to track your progress.';
+      return;
+    }
+    var pct = Math.min(100, (wordCount / goal) * 100);
+    bar.style.width = pct + '%';
+    var done = wordCount >= goal;
+    goalBar.classList.toggle('done', done);
+    $('goalText').textContent = done
+      ? 'Goal reached! ' + fmt(wordCount - goal) + ' words over.'
+      : fmt(wordCount) + ' of ' + fmt(goal) + ' words (' + Math.floor(pct) + '%) · ' + fmt(goal - wordCount) + ' to go';
+  }
+
+  function renderKeywords(freq, wordCount) {
+    var list = $('kwList');
+    var entries = Object.keys(freq)
+      .filter(function (w) { return w.length > 2 && !STOP.has(w) && !/^\d+$/.test(w); })
+      .map(function (w) { return [w, freq[w]]; })
+      .sort(function (a, b) { return b[1] - a[1] || a[0].localeCompare(b[0]); })
+      .slice(0, 8);
+
+    if (!entries.length) {
+      list.innerHTML = '<div class="kw-empty">Start typing to see your most-used words.</div>';
+      return;
+    }
+    var max = entries[0][1];
+    list.innerHTML = entries.map(function (e) {
+      var pct = ((e[1] / wordCount) * 100).toFixed(1);
+      return '<div class="kw"><span class="w" title="' + escapeHtml(e[0]) + '">' + escapeHtml(e[0]) + '</span>' +
+        '<span class="bar"><i style="width:' + (e[1] / max * 100) + '%"></i></span>' +
+        '<span class="n">' + e[1] + '× · ' + pct + '%</span></div>';
+    }).join('');
+  }
+
+  /* ---------- Actions ---------- */
+  editor.addEventListener('input', analyze);
+  goalInput.addEventListener('input', analyze);
+
+  $('clearBtn').addEventListener('click', function () {
+    editor.value = '';
+    analyze();
+    editor.focus();
+  });
+
+  $('pasteBtn').addEventListener('click', function () {
+    if (navigator.clipboard && navigator.clipboard.readText) {
+      navigator.clipboard.readText().then(function (t) {
+        editor.value = editor.value ? editor.value + t : t;
+        analyze();
+      }, function () { editor.focus(); });
+    } else { editor.focus(); }
+  });
+
+  $('copyBtn').addEventListener('click', function () {
+    var label = $('copyLabel');
+    function done(ok) {
+      label.textContent = ok ? 'Copied!' : 'Select & copy';
+      setTimeout(function () { label.textContent = 'Copy'; }, 1600);
+    }
+    if (!editor.value) { done(false); return; }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(editor.value).then(function () { done(true); }, function () { done(false); });
+    } else {
+      try { editor.select(); done(document.execCommand('copy')); } catch (e) { done(false); }
+    }
+  });
+
+  $('downloadBtn').addEventListener('click', function () {
+    if (!editor.value) return;
+    var blob = new Blob([editor.value], { type: 'text/plain;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url; a.download = 'my-text.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(url); }, 500);
+  });
+
+  function toTitle(s) {
+    return s.toLowerCase().replace(/(^|[\s\-"'(\[])(\p{L})/gu, function (m, p, c) { return p + c.toUpperCase(); });
+  }
+  function toSentence(s) {
+    var lower = s.toLowerCase();
+    return lower.replace(/(^\s*|[.!?]\s+|\n\s*)(\p{L})/gu, function (m, p, c) { return p + c.toUpperCase(); });
+  }
+  var transforms = {
+    upper: function (s) { return s.toUpperCase(); },
+    lower: function (s) { return s.toLowerCase(); },
+    title: toTitle,
+    sentence: toSentence
+  };
+  Array.prototype.forEach.call(document.querySelectorAll('[data-case]'), function (btn) {
+    btn.addEventListener('click', function () {
+      if (!editor.value) return;
+      editor.value = transforms[btn.dataset.case](editor.value);
+      analyze();
+    });
+  });
+
+  analyze();
+})();
+</script>
+</body>
+</html>
