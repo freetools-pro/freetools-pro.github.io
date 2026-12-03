@@ -382,7 +382,7 @@
 
     <!-- ============ COMPRESSOR ============ -->
     <section class="panel" aria-label="Image compressor">
-      <input type="file" id="fileInput" class="sr-only" accept="image/jpeg,image/png,image/webp" multiple>
+      <input type="file" id="fileInput" class="sr-only" accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" multiple>
       <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose images to compress">
         <div class="dz-icon">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
@@ -556,6 +556,14 @@
 (function () {
   'use strict';
 
+  /* Re-apply the saved theme when a page is restored with the Back button */
+  window.addEventListener('pageshow', function () {
+    try {
+      var saved = localStorage.getItem('stp-theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+  });
+
   /* ---------- Theme toggle ---------- */
   var root = document.documentElement;
   document.getElementById('themeToggle').addEventListener('click', function () {
@@ -569,6 +577,7 @@
 
   /* ---------- Constants & state ---------- */
   var MAX_FILES = 20, MAX_BYTES = 25 * 1024 * 1024;
+  var MAX_PIXELS = 16000000; /* larger canvases fail on many phones */
   var EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' };
   var items = [];
   var nextId = 1;
@@ -599,36 +608,101 @@
     return { quality: parseInt(qualityEl.value, 10) / 100, format: formatEl.value, maxdim: parseInt(maxdimEl.value, 10) };
   }
 
-  /* ---------- Image processing ---------- */
-  function decode(file) {
-    if (window.createImageBitmap) {
-      return createImageBitmap(file).catch(function () { return decodeViaImg(file); });
-    }
-    return decodeViaImg(file);
-  }
-  function decodeViaImg(file) {
+  /* ---------- Reading files ---------- */
+  function readWith(file, method) {
     return new Promise(function (resolve, reject) {
-      var url = URL.createObjectURL(file), img = new Image();
-      img.onload = function () { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('decode')); };
-      img.src = url;
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(reader.error || new Error('read')); };
+      reader[method](file);
     });
   }
-  function toBlob(canvas, type, q) {
-    return new Promise(function (resolve) { canvas.toBlob(resolve, type, q); });
+  /* Android pickers often give an empty or wrong file.type, so check the first
+     bytes, then the reported type, then the extension, then assume JPEG.
+     Returns '' for formats this tool does not handle. */
+  function detectType(bytes, file) {
+    if (bytes[0] === 0xFF && bytes[1] === 0xD8) return 'image/jpeg';
+    if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47) return 'image/png';
+    var tag = String.fromCharCode.apply(null, Array.prototype.slice.call(bytes, 0, 12));
+    if (tag.slice(0, 4) === 'RIFF' && tag.slice(8, 12) === 'WEBP') return 'image/webp';
+    if (tag.slice(4, 8) === 'ftyp' || tag.slice(0, 3) === 'GIF') return ''; /* HEIC, AVIF, GIF */
+    var type = (file.type || '').toLowerCase();
+    if (type === 'image/jpg' || type === 'image/pjpeg') type = 'image/jpeg';
+    if (EXT[type]) return type;
+    if (type && type !== 'application/octet-stream') return '';
+    if (/\.png$/i.test(file.name)) return 'image/png';
+    if (/\.webp$/i.test(file.name)) return 'image/webp';
+    return 'image/jpeg';
+  }
+  /* Copy the file into memory as soon as it is picked: Android can revoke access
+     to gallery or cloud files if they are only read later. */
+  function load(file) {
+    return readWith(file, 'readAsArrayBuffer').catch(function () {
+      return readWith(file, 'readAsDataURL').then(function (url) {
+        var bin = atob(url.slice(url.indexOf(',') + 1));
+        var out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out.buffer;
+      });
+    }).then(function (buf) {
+      if (!buf.byteLength) throw new Error('empty');
+      var type = detectType(new Uint8Array(buf, 0, Math.min(12, buf.byteLength)), file);
+      return { type: type, blob: type ? new Blob([buf], { type: type }) : null };
+    });
   }
 
-  function compress(file, opts) {
+  /* ---------- Image processing ---------- */
+  function decode(blob) {
+    if (window.createImageBitmap) {
+      return createImageBitmap(blob).catch(function () { return decodeViaImg(blob); });
+    }
+    return decodeViaImg(blob);
+  }
+  function loadImg(src) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      img.onload = function () { resolve(img); };
+      img.onerror = function () { reject(new Error('decode')); };
+      img.src = src;
+    });
+  }
+  /* FileReader data URL fallback for browsers where the fast path fails */
+  function decodeViaImg(blob) {
+    return readWith(blob, 'readAsDataURL').then(loadImg);
+  }
+  function toBlob(canvas, type, q) {
+    return new Promise(function (resolve, reject) {
+      function viaDataUrl() {
+        try {
+          var url = canvas.toDataURL(type, q);
+          var head = url.slice(0, url.indexOf(','));
+          var bin = atob(url.slice(head.length + 1));
+          var out = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+          if (!out.length) throw new Error('encode');
+          resolve(new Blob([out], { type: head.slice(5).split(';')[0] }));
+        } catch (e) { reject(e); }
+      }
+      if (!canvas.toBlob) { viaDataUrl(); return; }
+      canvas.toBlob(function (blob) { if (blob) resolve(blob); else viaDataUrl(); }, type, q);
+    });
+  }
+
+  function compress(source, opts) {
+    var file = source.blob, srcType = source.type;
     return decode(file).then(function (src) {
-      var sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight;
+      var sw = src.naturalWidth || src.width, sh = src.naturalHeight || src.height;
       var scale = 1;
       if (opts.maxdim > 0) scale = Math.min(1, opts.maxdim / Math.max(sw, sh));
-      var w = Math.max(1, Math.round(sw * scale)), h = Math.max(1, Math.round(sh * scale));
-      var type = opts.format === 'auto' ? file.type : opts.format;
+      var limited = sw * sh * scale * scale > MAX_PIXELS;
+      if (limited) scale = Math.sqrt(MAX_PIXELS / (sw * sh));
+      var w = Math.max(1, Math.floor(sw * scale)), h = Math.max(1, Math.floor(sh * scale));
+      var type = opts.format === 'auto' ? srcType : opts.format;
 
       var canvas = document.createElement('canvas');
       canvas.width = w; canvas.height = h;
       var ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas');
       if (type === 'image/jpeg') { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
       ctx.imageSmoothingQuality = 'high';
       ctx.drawImage(src, 0, 0, w, h);
@@ -636,11 +710,10 @@
 
       return toBlob(canvas, type, opts.quality).then(function (blob) {
         canvas.width = canvas.height = 0;
-        if (!blob) throw new Error('encode');
         var outType = blob.type || type;
-        var result = { blob: blob, type: outType, w: w, h: h, sw: sw, sh: sh, kept: false, fallback: outType !== type };
+        var result = { blob: blob, type: outType, w: w, h: h, sw: sw, sh: sh, kept: false, limited: limited, fallback: outType !== type };
         /* If we made it bigger without changing anything meaningful, keep the original. */
-        if (blob.size >= file.size && outType === file.type && scale === 1) {
+        if (blob.size >= file.size && outType === srcType && scale === 1) {
           result.blob = file; result.kept = true;
         }
         return result;
@@ -657,15 +730,24 @@
     var run = ++item.run;
     item.status = 'working';
     updateItem(item);
-    return compress(item.file, settings()).then(function (res) {
+    return item.source.then(function (source) {
+      if (!source.type) throw new Error('format');
+      item.type = source.type;
+      syncNote();
+      return compress(source, settings());
+    }).then(function (res) {
       if (item.removed || run !== item.run) return;
       if (item.url) URL.revokeObjectURL(item.url);
       item.result = res;
       item.url = URL.createObjectURL(res.blob);
       item.status = 'done';
       updateItem(item);
-    }).catch(function () {
+    }).catch(function (err) {
       if (item.removed || run !== item.run) return;
+      item.error = err && err.message === 'format'
+        ? 'Unsupported format (use JPG, PNG or WebP)'
+        : 'Could not process this image';
+      if (item.url) { URL.revokeObjectURL(item.url); item.url = null; }
       item.status = 'error';
       updateItem(item);
     }).then(updateSummary);
@@ -673,7 +755,7 @@
 
   /* ---------- UI: items ---------- */
   function createItem(file) {
-    var item = { id: nextId++, file: file, run: 0, status: 'queued', thumbUrl: URL.createObjectURL(file) };
+    var item = { id: nextId++, file: file, type: file.type, run: 0, status: 'queued', source: load(file), thumbUrl: '' };
     var li = document.createElement('li');
     li.className = 'item';
     li.innerHTML =
@@ -685,8 +767,13 @@
     li.querySelector('.fname').textContent = file.name;
     li.querySelector('.fname').title = file.name;
     var thumb = li.querySelector('.thumb');
-    thumb.href = item.thumbUrl;
-    li.querySelector('img').src = item.thumbUrl;
+    /* Preview comes from the in-memory copy */
+    item.source.then(function (source) {
+      if (item.removed || !source.blob) return;
+      item.thumbUrl = URL.createObjectURL(source.blob);
+      thumb.href = item.thumbUrl;
+      li.querySelector('img').src = item.thumbUrl;
+    }).catch(function () {});
     li.querySelector('.rm').addEventListener('click', function () { removeItem(item); });
     item.el = li;
     items.push(item);
@@ -709,12 +796,12 @@
       sizes.innerHTML = '<span class="before">' + orig + '</span><span class="arrow">→</span><span class="after">' + fmtBytes(newSize) + '</span>' + chip;
       var d = r.sw + '×' + r.sh;
       if (r.w !== r.sw || r.h !== r.sh) d += ' → ' + r.w + '×' + r.h;
-      dims.textContent = d + ' · ' + (EXT[r.type] || 'img').toUpperCase() + (r.fallback ? ' (format not supported, used fallback)' : '');
+      dims.textContent = d + ' · ' + (EXT[r.type] || 'img').toUpperCase() + (r.fallback ? ' (format not supported, used fallback)' : '') + (r.limited ? ' · resized to fit phone memory' : '');
       dl.href = item.url;
       dl.download = baseName(item.file.name) + '-compressed.' + (EXT[r.type] || 'jpg');
       dl.removeAttribute('aria-disabled');
     } else if (item.status === 'error') {
-      sizes.innerHTML = '<span class="err">Could not process this image</span>';
+      sizes.innerHTML = '<span class="err">' + item.error + '</span>';
       dims.textContent = orig;
       dl.removeAttribute('href');
       dl.setAttribute('aria-disabled', 'true');
@@ -729,7 +816,7 @@
   function removeItem(item) {
     item.removed = true;
     if (item.url) URL.revokeObjectURL(item.url);
-    URL.revokeObjectURL(item.thumbUrl);
+    if (item.thumbUrl) URL.revokeObjectURL(item.thumbUrl);
     item.el.remove();
     items = items.filter(function (i) { return i !== item; });
     updateSummary();
@@ -754,7 +841,10 @@
   function addFiles(fileList) {
     var all = Array.prototype.slice.call(fileList);
     var msgs = [];
-    var accepted = all.filter(function (f) { return /^image\/(jpeg|png|webp)$/.test(f.type); });
+    /* An empty type is normal on some Android phones: the content is checked after reading */
+    var accepted = all.filter(function (f) {
+      return !f.type || f.type === 'application/octet-stream' || /^image\//.test(f.type);
+    });
     if (accepted.length < all.length) msgs.push((all.length - accepted.length) + ' file(s) skipped: only JPG, PNG and WebP are supported.');
     accepted = accepted.filter(function (f) {
       if (f.size > MAX_BYTES) { msgs.push('"' + f.name + '" is larger than 25 MB.'); return false; }
@@ -770,13 +860,15 @@
   }
 
   /* ---------- Dropzone events ---------- */
-  dropzone.addEventListener('click', function () { fileInput.click(); });
+  /* The input is cleared before opening, not after choosing, because clearing it
+     straight away can cut off access to the files on Android */
+  function openPicker() { fileInput.value = ''; fileInput.click(); }
+  dropzone.addEventListener('click', openPicker);
   dropzone.addEventListener('keydown', function (e) {
-    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); }
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(); }
   });
   fileInput.addEventListener('change', function () {
     if (fileInput.files && fileInput.files.length) addFiles(fileInput.files);
-    fileInput.value = '';
   });
   ['dragenter', 'dragover'].forEach(function (ev) {
     dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add('drag'); });
@@ -806,7 +898,7 @@
     });
   }
   function syncNote() {
-    var png = formatEl.value === 'image/png' || (formatEl.value === 'auto' && items.some(function (i) { return i.file.type === 'image/png'; }));
+    var png = formatEl.value === 'image/png' || (formatEl.value === 'auto' && items.some(function (i) { return i.type === 'image/png'; }));
     $('pngNote').classList.toggle('show', png);
   }
   qualityEl.addEventListener('input', function () {
@@ -910,9 +1002,6 @@
     });
   });
 
-  window.addEventListener('beforeunload', function () {
-    items.forEach(function (i) { if (i.url) URL.revokeObjectURL(i.url); URL.revokeObjectURL(i.thumbUrl); });
-  });
 })();
 </script>
 </body>

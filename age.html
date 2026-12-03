@@ -180,6 +180,11 @@
   .error { display: none; margin-top: 16px; padding: 12px 16px; border-radius: 12px; background: var(--danger-soft); color: var(--danger); font-size: .9rem; font-weight: 500; }
   .error.show { display: block; animation: pop .3s var(--ease) both; }
 
+  /* iOS Safari: keep date fields full width and the same height when empty */
+  input[type="date"].input { -webkit-appearance: none; appearance: none; display: block; min-width: 0; text-align: left; }
+  input[type="date"].input::-webkit-date-and-time-value { text-align: left; }
+  .stat { min-width: 0; overflow-wrap: anywhere; }
+
   /* ---------- Results ---------- */
   .results { display: none; margin-top: 24px; }
   .results.show { display: block; animation: pop .5s var(--ease) both; }
@@ -496,6 +501,14 @@
 (function () {
   'use strict';
 
+  /* Re-apply the saved theme when a page is restored with the Back button */
+  window.addEventListener('pageshow', function () {
+    try {
+      var saved = localStorage.getItem('stp-theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+  });
+
   /* ---------- Theme toggle ---------- */
   var root = document.documentElement;
   document.getElementById('themeToggle').addEventListener('click', function () {
@@ -519,6 +532,20 @@
   function isLeap(y) { return (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0; }
   function utc(o) { return Date.UTC(o.y, o.m - 1, o.d); }
   function dayDiff(a, b) { return Math.round((utc(b) - utc(a)) / 86400000); }
+  /* Date of the n-th monthly anniversary. A day that does not exist in that
+     month (e.g. 31 April, 29 Feb) rolls over to the 1st of the next month. */
+  function addMonths(o, n) {
+    var total = o.y * 12 + (o.m - 1) + n;
+    var y = Math.floor(total / 12), m = total % 12 + 1;
+    if (o.d <= daysInMonth(y, m)) return { y: y, m: m, d: o.d };
+    return m === 12 ? { y: y + 1, m: 1, d: 1 } : { y: y, m: m + 1, d: 1 };
+  }
+  /* Full years, months and days from a to b (a <= b); never negative */
+  function diffYMD(a, b) {
+    var months = (b.y - a.y) * 12 + (b.m - a.m);
+    if (utc(addMonths(a, months)) > utc(b)) months--;
+    return { y: Math.floor(months / 12), m: months % 12, d: dayDiff(addMonths(a, months), b) };
+  }
   function fmt(n) { return n.toLocaleString('en-US'); }
   function plural(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
 
@@ -547,9 +574,11 @@
   }
 
   function countUp(el, to) {
+    var token = el.countToken = (el.countToken || 0) + 1;
     if (reduceMotion || to === 0) { el.textContent = fmt(to); return; }
     var start = null, dur = 700;
     function step(ts) {
+      if (el.countToken !== token) return; /* a newer result replaced this one */
       if (start === null) start = ts;
       var p = Math.min((ts - start) / dur, 1);
       var eased = 1 - Math.pow(1 - p, 3);
@@ -588,14 +617,8 @@
     }
 
     /* Years / months / days */
-    var y = t.y - b.y, m = t.m - b.m, d = t.d - b.d;
-    if (d < 0) {
-      m--;
-      var pm = t.m - 1, py = t.y;
-      if (pm < 1) { pm = 12; py--; }
-      d += daysInMonth(py, pm);
-    }
-    if (m < 0) { m += 12; y--; }
+    var span = diffYMD(b, t);
+    var y = span.y, m = span.m, d = span.d;
 
     /* Totals */
     var totalDays = dayDiff(b, t);
@@ -614,14 +637,8 @@
     var isToday = daysUntil === 0;
 
     /* Months + days until next birthday */
-    var nm = next.m - t.m, nd = next.d - t.d;
-    if (nd < 0) {
-      nm--;
-      var qm = next.m - 1, qy = next.y;
-      if (qm < 1) { qm = 12; qy--; }
-      nd += daysInMonth(qy, qm);
-    }
-    if (nm < 0) nm += 12;
+    var until = diffYMD(t, next);
+    var nm = until.y * 12 + until.m, nd = until.d;
 
     var turning = next.y - b.y;
     var nextDate = new Date(next.y, next.m - 1, next.d);
@@ -647,7 +664,9 @@
     $('bdLast').textContent = 'Last birthday';
     $('bdNext').textContent = WEEKDAYS[nextDate.getDay()] + ', ' + MONTHS[next.m - 1] + ' ' + next.d + ', ' + next.y;
 
-    var pct = isToday ? 100 : Math.max(0, Math.min(100, ((365 - daysUntil) / 365) * 100));
+    var last = birthdayIn(next.y - 1);
+    var cycle = dayDiff(last, next);
+    var pct = isToday ? 100 : Math.max(0, Math.min(100, ((cycle - daysUntil) / cycle) * 100));
     var bar = $('bdBar');
     bar.style.width = '0';
     requestAnimationFrame(function () { requestAnimationFrame(function () { bar.style.width = pct + '%'; }); });
@@ -701,8 +720,8 @@
     } else {
       try {
         var ta = document.createElement('textarea');
-        ta.value = lastSummary; ta.style.position = 'fixed'; ta.style.opacity = '0';
-        document.body.appendChild(ta); ta.select();
+        ta.value = lastSummary; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
         var ok = document.execCommand('copy');
         document.body.removeChild(ta);
         done(ok);

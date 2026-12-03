@@ -535,6 +535,14 @@
 (function () {
   'use strict';
 
+  /* Re-apply the saved theme when a page is restored with the Back button */
+  window.addEventListener('pageshow', function () {
+    try {
+      var saved = localStorage.getItem('stp-theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+  });
+
   /* ---------- Theme toggle ---------- */
   var root = document.documentElement;
   var toggle = document.getElementById('themeToggle');
@@ -622,6 +630,9 @@
       input.blur();
     }
   });
+
+  /* Browsers may restore the search text on Back; keep the list in step */
+  window.addEventListener('pageshow', applyFilters);
 
   /* ---------- Card spotlight follows cursor ---------- */
   cards.forEach(function (card) {

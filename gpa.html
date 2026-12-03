@@ -177,6 +177,9 @@
   .select:focus, .input:focus { outline: 0; border-color: var(--c1); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c1) 16%, transparent); }
   .input.invalid { border-color: var(--danger); box-shadow: 0 0 0 4px var(--danger-soft); }
 
+  /* 16px stops iOS zooming the page when a field is tapped */
+  @media (pointer: coarse) { .select, .input { font-size: 16px; } }
+
   .tab-panel { margin-top: 18px; }
   .tab-panel[hidden] { display: none; }
   .tab-panel.show { animation: pop .4s var(--ease) both; }
@@ -580,6 +583,14 @@
 (function () {
   'use strict';
 
+  /* Re-apply the saved theme when a page is restored with the Back button */
+  window.addEventListener('pageshow', function () {
+    try {
+      var saved = localStorage.getItem('stp-theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+  });
+
   /* ---------- Theme toggle ---------- */
   var root = document.documentElement;
   document.getElementById('themeToggle').addEventListener('click', function () {
@@ -627,7 +638,15 @@
     return 'F';
   }
 
-  function num(v) { var n = parseFloat(v); return isNaN(n) ? null : n; }
+  /* Accepts "3.5" and "3,5" (many phone keyboards only offer a comma) */
+  function num(v) {
+    var s = String(v).trim().replace(',', '.');
+    if (s === '') return null;
+    var n = Number(s);
+    return isFinite(n) ? n : null;
+  }
+  /* Flag text that is not a number, or is negative */
+  function badNumber(el) { var n = num(el.value); return el.value.trim() !== '' && (n === null || n < 0); }
   function r2(n) { return (Math.round(n * 100) / 100).toFixed(2); }
   function trim(n) { return (Math.round(n * 100) / 100).toString(); }
   function setRing(id, frac) {
@@ -647,19 +666,19 @@
     gpa: function (i) {
       return '<input class="input name" type="text" placeholder="Course ' + i + '" aria-label="Course name" maxlength="60">' +
              '<select class="select grade" aria-label="Grade">' + gradeOptions() + '</select>' +
-             '<input class="input credits" type="number" min="0" max="30" step="0.5" value="3" placeholder="Credits" aria-label="Credit hours" inputmode="decimal">' +
+             '<input class="input credits" type="text" value="3" placeholder="Credits" aria-label="Credit hours" inputmode="decimal" autocomplete="off">' +
              '<button class="rm" type="button" aria-label="Remove course" title="Remove">' + RM_ICON + '</button>';
     },
     cgpa: function (i) {
       return '<span class="sem-label">Semester ' + i + '</span>' +
-             '<input class="input sgpa" type="number" min="0" max="4.3" step="0.01" placeholder="GPA" aria-label="Semester GPA" inputmode="decimal">' +
-             '<input class="input credits" type="number" min="0" max="40" step="0.5" placeholder="Credits" aria-label="Semester credits" inputmode="decimal">' +
+             '<input class="input sgpa" type="text" placeholder="GPA" aria-label="Semester GPA" inputmode="decimal" autocomplete="off">' +
+             '<input class="input credits" type="text" placeholder="Credits" aria-label="Semester credits" inputmode="decimal" autocomplete="off">' +
              '<button class="rm" type="button" aria-label="Remove semester" title="Remove">' + RM_ICON + '</button>';
     },
     pct: function (i) {
       return '<input class="input name" type="text" placeholder="Subject ' + i + '" aria-label="Subject name" maxlength="60">' +
-             '<input class="input obt" type="number" min="0" step="any" placeholder="Obtained" aria-label="Marks obtained" inputmode="decimal">' +
-             '<input class="input tot" type="number" min="0" step="any" value="100" placeholder="Total" aria-label="Total marks" inputmode="decimal">' +
+             '<input class="input obt" type="text" placeholder="Obtained" aria-label="Marks obtained" inputmode="decimal" autocomplete="off">' +
+             '<input class="input tot" type="text" value="100" placeholder="Total" aria-label="Total marks" inputmode="decimal" autocomplete="off">' +
              '<button class="rm" type="button" aria-label="Remove subject" title="Remove">' + RM_ICON + '</button>';
     }
   };
@@ -695,7 +714,9 @@
     var credits = 0, qp = 0, count = 0;
     Array.prototype.forEach.call(containers.gpa.children, function (row) {
       var g = row.querySelector('.grade').value;
-      var cr = num(row.querySelector('.credits').value);
+      var crEl = row.querySelector('.credits');
+      var cr = num(crEl.value);
+      crEl.classList.toggle('invalid', badNumber(crEl));
       if (g && cr !== null && cr > 0) { credits += cr; qp += points(g) * cr; count++; }
     });
     var ok = credits > 0;
@@ -715,8 +736,10 @@
     var credits = 0, qp = 0, count = 0, best = null;
     Array.prototype.forEach.call(containers.cgpa.children, function (row) {
       var inp = row.querySelector('.sgpa');
-      var g = num(inp.value), cr = num(row.querySelector('.credits').value);
-      var bad = g !== null && (g < 0 || g > state.scale);
+      var crEl = row.querySelector('.credits');
+      var g = num(inp.value), cr = num(crEl.value);
+      crEl.classList.toggle('invalid', badNumber(crEl));
+      var bad = badNumber(inp) || (g !== null && g > state.scale);
       inp.classList.toggle('invalid', bad);
       if (!bad && g !== null && cr !== null && cr > 0) {
         credits += cr; qp += g * cr; count++;
@@ -740,8 +763,9 @@
     Array.prototype.forEach.call(containers.pct.children, function (row) {
       var oi = row.querySelector('.obt'), ti = row.querySelector('.tot');
       var o = num(oi.value), t = num(ti.value);
-      var bad = o !== null && t !== null && (o < 0 || t <= 0 || o > t);
+      var bad = badNumber(oi) || badNumber(ti) || (o !== null && t !== null && (t <= 0 || o > t));
       oi.classList.toggle('invalid', bad);
+      ti.classList.toggle('invalid', badNumber(ti));
       if (!bad && o !== null && t !== null && t > 0) { obtSum += o; totSum += t; count++; }
     });
     var ok = totSum > 0;
@@ -768,7 +792,7 @@
     c.addEventListener('input', function () { compute(kind); });
     c.addEventListener('change', function () { compute(kind); });
     c.addEventListener('click', function (e) {
-      var btn = e.target.closest('.rm');
+      var btn = e.target.closest ? e.target.closest('.rm') : null;
       if (!btn) return;
       var row = btn.closest('.row');
       if (c.children.length <= 1) {
@@ -776,6 +800,7 @@
           if (el.classList.contains('credits') && kind === 'gpa') el.value = '3';
           else if (el.classList.contains('tot')) el.value = '100';
           else el.value = '';
+          el.classList.remove('invalid');
         });
       } else { row.remove(); renumber(kind); }
       compute(kind);
@@ -800,8 +825,8 @@
       } else {
         try {
           var ta = document.createElement('textarea');
-          ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-          document.body.appendChild(ta); ta.select();
+          ta.value = text; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+          document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0, ta.value.length);
           var ok = document.execCommand('copy');
           document.body.removeChild(ta);
           done(ok ? 'Copied!' : 'Copy failed');
