@@ -1,0 +1,897 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PDF to Image — Convert PDF Pages to JPG &amp; PNG Online | Free Tools</title>
+<meta name="description" content="Free online PDF to image converter. Turn every page of a PDF into JPG or PNG right in your browser and download them one by one or as a ZIP. Nothing is uploaded.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    var theme = null;
+    try { theme = localStorage.getItem('stp-theme'); } catch (e) {}
+    if (!theme) {
+      theme = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+    }
+    document.documentElement.setAttribute('data-theme', theme);
+  })();
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js" defer></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js" defer></script>
+<style>
+  :root {
+    --bg: #fafafa;
+    --bg-elev: rgba(255, 255, 255, 0.72);
+    --surface: #ffffff;
+    --surface-2: #f4f5f8;
+    --border: rgba(15, 23, 42, 0.08);
+    --border-strong: rgba(15, 23, 42, 0.16);
+    --text: #0b0d12;
+    --text-muted: #5b6272;
+    --text-faint: #8a91a1;
+    --accent: #5b5bf0;
+    --accent-2: #8b5cf6;
+    --accent-soft: rgba(91, 91, 240, 0.10);
+    --danger: #e5484d;
+    --danger-soft: rgba(229, 72, 77, 0.10);
+    --good: #16a34a;
+    --good-soft: rgba(22, 163, 74, 0.12);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+    --shadow-md: 0 8px 24px -8px rgba(16, 24, 40, 0.12), 0 2px 6px rgba(16, 24, 40, 0.04);
+    --shadow-lg: 0 24px 48px -16px rgba(16, 24, 40, 0.22), 0 4px 12px rgba(16, 24, 40, 0.06);
+    --grid-line: rgba(15, 23, 42, 0.045);
+    --glow-1: rgba(236, 72, 153, 0.15);
+    --glow-2: rgba(168, 85, 247, 0.15);
+    --ad-bg: repeating-linear-gradient(135deg, rgba(15,23,42,0.025) 0 10px, transparent 10px 20px);
+    --radius: 16px;
+    --ease: cubic-bezier(.2, .7, .2, 1);
+    --c1: #0ea5e9; --c2: #6366f1; /* this tool's colour pair */
+  }
+  [data-theme="dark"] {
+    --bg: #07080b;
+    --bg-elev: rgba(16, 18, 24, 0.66);
+    --surface: #0f1116;
+    --surface-2: #161922;
+    --border: rgba(255, 255, 255, 0.08);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text: #f4f5f8;
+    --text-muted: #a0a6b5;
+    --text-faint: #6d7384;
+    --accent: #8587ff;
+    --accent-2: #a78bfa;
+    --accent-soft: rgba(133, 135, 255, 0.14);
+    --danger: #ff6369;
+    --danger-soft: rgba(255, 99, 105, 0.12);
+    --good: #4ade80;
+    --good-soft: rgba(74, 222, 128, 0.12);
+    --warn: #fbbf24;
+    --warn-soft: rgba(251, 191, 36, 0.12);
+    --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 10px 28px -10px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.3);
+    --shadow-lg: 0 28px 56px -16px rgba(0, 0, 0, 0.75), 0 4px 12px rgba(0, 0, 0, 0.35);
+    --grid-line: rgba(255, 255, 255, 0.04);
+    --glow-1: rgba(236, 72, 153, 0.16);
+    --glow-2: rgba(168, 85, 247, 0.18);
+    --ad-bg: repeating-linear-gradient(135deg, rgba(255,255,255,0.03) 0 10px, transparent 10px 20px);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0; font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    background: var(--bg); color: var(--text); line-height: 1.6; -webkit-font-smoothing: antialiased;
+    transition: background .35s var(--ease), color .35s var(--ease); overflow-x: hidden;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select { font-family: inherit; }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; border-radius: 8px; }
+  .container { width: 100%; max-width: 1160px; margin: 0 auto; padding: 0 24px; }
+  .narrow { max-width: 900px; }
+  .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+  /* ---------- Navbar ---------- */
+  .nav {
+    position: sticky; top: 0; z-index: 50; background: var(--bg-elev);
+    backdrop-filter: saturate(180%) blur(16px); -webkit-backdrop-filter: saturate(180%) blur(16px);
+    border-bottom: 1px solid var(--border); transition: background .35s var(--ease), border-color .35s var(--ease);
+  }
+  .nav-inner { display: flex; align-items: center; justify-content: space-between; height: 64px; gap: 16px; }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: -0.02em; font-size: 1.08rem; }
+  .brand-mark {
+    width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--accent), var(--accent-2));
+    display: grid; place-items: center; color: #fff; box-shadow: 0 6px 16px -4px var(--accent);
+  }
+  .nav-links { display: flex; align-items: center; gap: 4px; }
+  .nav-links a { padding: 8px 14px; border-radius: 8px; font-size: .92rem; font-weight: 500; color: var(--text-muted); transition: color .2s, background .2s; }
+  .nav-links a:hover { color: var(--text); background: var(--accent-soft); }
+  .nav-actions { display: flex; align-items: center; gap: 10px; }
+  .icon-btn {
+    width: 40px; height: 40px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface); color: var(--text);
+    cursor: pointer; display: grid; place-items: center; box-shadow: var(--shadow-sm);
+    transition: transform .2s var(--ease), border-color .2s, box-shadow .2s;
+  }
+  .icon-btn:hover { transform: translateY(-1px); border-color: var(--border-strong); box-shadow: var(--shadow-md); }
+  .icon-btn:active { transform: scale(.95); }
+  .theme-toggle .sun, .theme-toggle .moon { grid-area: 1/1; transition: transform .45s var(--ease), opacity .3s; }
+  [data-theme="light"] .theme-toggle .moon { transform: rotate(-90deg) scale(.4); opacity: 0; }
+  [data-theme="dark"] .theme-toggle .sun { transform: rotate(90deg) scale(.4); opacity: 0; }
+
+  /* ---------- Tool hero ---------- */
+  .tool-hero { position: relative; padding: 48px 0 28px; text-align: center; isolation: isolate; }
+  .tool-hero::before {
+    content: ""; position: absolute; inset: 0; z-index: -2;
+    background: radial-gradient(600px 280px at 20% 0%, var(--glow-1), transparent 70%), radial-gradient(500px 260px at 85% 10%, var(--glow-2), transparent 70%);
+  }
+  .tool-hero::after {
+    content: ""; position: absolute; inset: 0; z-index: -1;
+    background-image: linear-gradient(var(--grid-line) 1px, transparent 1px), linear-gradient(90deg, var(--grid-line) 1px, transparent 1px);
+    background-size: 44px 44px;
+    -webkit-mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
+            mask-image: radial-gradient(ellipse 70% 90% at 50% 0%, #000 25%, transparent 75%);
+  }
+  .crumbs { display: inline-flex; align-items: center; gap: 8px; font-size: .85rem; color: var(--text-faint); margin-bottom: 22px; }
+  .crumbs a { color: var(--text-muted); font-weight: 500; transition: color .2s; }
+  .crumbs a:hover { color: var(--text); }
+  .tool-icon {
+    width: 64px; height: 64px; border-radius: 18px; margin: 0 auto 20px; display: grid; place-items: center; color: #fff;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 14px 28px -10px var(--c1);
+  }
+  .badge {
+    display: inline-block; font-size: .7rem; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; padding: 4px 10px; border-radius: 999px;
+    color: var(--c1); background: color-mix(in srgb, var(--c1) 12%, transparent); border: 1px solid color-mix(in srgb, var(--c1) 25%, transparent); margin-bottom: 14px;
+  }
+  h1 { margin: 0 auto 12px; max-width: 700px; font-size: clamp(2rem, 5vw, 3.2rem); font-weight: 800; letter-spacing: -0.04em; line-height: 1.08; }
+  .gradient-text { background: linear-gradient(120deg, var(--c1), var(--c2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .subtitle { margin: 0 auto; max-width: 580px; color: var(--text-muted); font-size: clamp(.98rem, 2.2vw, 1.1rem); }
+
+  /* ---------- Ads ---------- */
+  .ad-wrap { margin: 28px 0; }
+  .ad {
+    display: flex; align-items: center; justify-content: center; flex-direction: column; min-height: 100px;
+    border: 1px dashed var(--border-strong); border-radius: var(--radius); background: var(--ad-bg), var(--surface);
+    color: var(--text-faint); text-align: center; padding: 14px; max-width: 970px; margin-inline: auto;
+    transition: background .35s var(--ease), border-color .35s var(--ease);
+  }
+  .ad-label { font-size: .68rem; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; }
+  .ad-size { font-size: .78rem; margin-top: 2px; opacity: .8; }
+  @media (min-width: 768px) { .ad { min-height: 110px; } }
+
+  /* ---------- Tool panel ---------- */
+  .panel {
+    background: var(--bg-elev); border: 1px solid var(--border); border-radius: 22px; padding: 24px;
+    backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); box-shadow: var(--shadow-md);
+  }
+
+  /* Dropzone */
+  .dropzone {
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; text-align: center;
+    padding: 44px 20px; border-radius: 18px; border: 2px dashed var(--border-strong); background: var(--surface);
+    cursor: pointer; transition: border-color .25s, background .25s, transform .25s var(--ease);
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--c1); background: color-mix(in srgb, var(--c1) 6%, var(--surface)); }
+  .dropzone.drag { transform: scale(1.01); }
+  .dz-icon {
+    width: 56px; height: 56px; border-radius: 16px; display: grid; place-items: center; color: #fff; margin-bottom: 8px;
+    background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 12px 24px -10px var(--c1);
+    transition: transform .3s var(--ease);
+  }
+  .dropzone:hover .dz-icon { transform: translateY(-3px) rotate(-4deg); }
+  .dz-title { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; }
+  .dz-title u { text-decoration: none; color: var(--c1); }
+  .dz-sub { font-size: .85rem; color: var(--text-muted); }
+  .privacy { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .78rem; font-weight: 600; color: var(--good); background: var(--good-soft); padding: 4px 12px; border-radius: 999px; }
+
+  /* Settings */
+  .settings { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 16px; margin-top: 20px; padding: 18px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border); }
+  .setting label, .setting .lbl { display: flex; justify-content: space-between; align-items: baseline; font-size: .85rem; font-weight: 600; margin-bottom: 10px; }
+  .setting .val { font-variant-numeric: tabular-nums; color: var(--c1); font-weight: 700; }
+  .setting.is-off { opacity: .5; }
+  .setting.is-off .presets { pointer-events: none; }
+  .range { width: 100%; accent-color: var(--c1); height: 6px; cursor: pointer; }
+  .presets { display: flex; gap: 6px; margin-top: 12px; flex-wrap: wrap; }
+  .chip {
+    border: 1px solid var(--border); background: var(--surface-2); color: var(--text-muted); padding: 4px 12px; border-radius: 999px;
+    font-size: .76rem; font-weight: 600; cursor: pointer; transition: all .2s var(--ease);
+  }
+  .chip:hover { color: var(--text); border-color: var(--border-strong); }
+  .chip.active { background: var(--text); color: var(--bg); border-color: var(--text); }
+  .select {
+    width: 100%; height: 44px; padding: 0 12px; border-radius: 11px; border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+    font-size: .92rem; cursor: pointer; transition: border-color .2s, box-shadow .25s var(--ease);
+  }
+  .select:focus { outline: 0; border-color: var(--c1); box-shadow: 0 0 0 4px color-mix(in srgb, var(--c1) 16%, transparent); }
+  .note { margin: 12px 0 0; font-size: .8rem; color: var(--warn); background: var(--warn-soft); padding: 8px 12px; border-radius: 10px; display: none; }
+  .note.show { display: block; }
+  .notice { margin-top: 14px; padding: 10px 14px; border-radius: 12px; font-size: .86rem; font-weight: 500; background: var(--danger-soft); color: var(--danger); display: none; }
+  .notice.show { display: block; animation: pop .3s var(--ease) both; }
+
+  /* Summary bar */
+  .summary { display: none; margin-top: 20px; padding: 16px 18px; border-radius: 16px; background: linear-gradient(135deg, var(--c1), var(--c2)); color: #fff; box-shadow: 0 16px 32px -14px var(--c1); align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+  .summary.show { display: flex; animation: pop .4s var(--ease) both; }
+  .sum-main { display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+  .sum-main .big { font-size: 1.7rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1; }
+  .sum-main .txt { font-size: .88rem; opacity: .9; }
+  .sum-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 7px; height: 40px; padding: 0 16px; border-radius: 11px;
+    font-size: .86rem; font-weight: 600; cursor: pointer; border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
+    transition: transform .2s var(--ease), box-shadow .25s var(--ease), border-color .2s, opacity .2s;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); }
+  .btn:active { transform: scale(.97); }
+  .btn.primary { border: 0; color: #fff; background: linear-gradient(135deg, var(--c1), var(--c2)); box-shadow: 0 8px 18px -8px var(--c1); }
+  .btn.sm { height: 36px; padding: 0 14px; font-size: .82rem; }
+  .btn.light { background: rgba(255,255,255,.18); color: #fff; border-color: rgba(255,255,255,.35); }
+  .btn.light:hover { background: rgba(255,255,255,.28); box-shadow: none; }
+  .btn.white { background: #fff; color: #111; border-color: #fff; }
+  .btn[aria-disabled="true"], .btn:disabled { opacity: .5; pointer-events: none; }
+
+  /* File list */
+  .list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+  .item {
+    display: grid; grid-template-columns: 64px minmax(0, 1fr) auto auto; gap: 16px; align-items: center;
+    padding: 12px 14px; border-radius: 16px; background: var(--surface); border: 1px solid var(--border);
+    animation: pop .35s var(--ease) both; transition: border-color .2s, box-shadow .25s var(--ease);
+  }
+  .item:hover { border-color: var(--border-strong); box-shadow: var(--shadow-sm); }
+  @keyframes pop { from { opacity: 0; transform: translateY(8px) scale(.99); } to { opacity: 1; transform: none; } }
+  .thumb { width: 64px; height: 64px; border-radius: 12px; overflow: hidden; background: var(--surface-2); border: 1px solid var(--border); display: block;
+    background-image: linear-gradient(45deg, var(--border) 25%, transparent 25%, transparent 75%, var(--border) 75%), linear-gradient(45deg, var(--border) 25%, transparent 25%, transparent 75%, var(--border) 75%);
+    background-size: 12px 12px; background-position: 0 0, 6px 6px; }
+  .thumb img { width: 100%; height: 100%; object-fit: contain; display: block; background: #fff; }
+  .thumb img:not([src]) { visibility: hidden; }
+  .meta { min-width: 0; }
+  .fname { font-weight: 600; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dims { font-size: .78rem; color: var(--text-faint); margin-top: 2px; }
+  .sizes { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: flex-end; font-variant-numeric: tabular-nums; font-size: .88rem; }
+  .sizes .after { font-weight: 700; }
+  .spinner { width: 18px; height: 18px; border-radius: 50%; border: 2.5px solid var(--border-strong); border-top-color: var(--c1); animation: spin .7s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .err { color: var(--danger); font-size: .85rem; font-weight: 600; }
+  .item-actions { display: flex; align-items: center; gap: 8px; }
+
+  /* ---------- Info / related ---------- */
+  .info { margin-top: 48px; }
+  .info h2 { font-size: 1.4rem; letter-spacing: -0.03em; margin: 0 0 10px; }
+  .info p { color: var(--text-muted); margin: 0 0 12px; }
+  .faq details { border: 1px solid var(--border); background: var(--surface); border-radius: 14px; padding: 4px 18px; margin-bottom: 10px; transition: border-color .2s; }
+  .faq details[open] { border-color: var(--border-strong); }
+  .faq summary { cursor: pointer; padding: 14px 0; font-weight: 600; list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+  .faq summary::-webkit-details-marker { display: none; }
+  .faq summary::after { content: "+"; font-size: 1.3rem; color: var(--text-faint); transition: transform .3s var(--ease); }
+  .faq details[open] summary::after { transform: rotate(45deg); }
+  .faq details p { padding-bottom: 14px; }
+
+  .related-head { display: flex; justify-content: space-between; align-items: baseline; margin: 48px 0 18px; }
+  .related-head h2 { margin: 0; font-size: 1.4rem; letter-spacing: -0.03em; }
+  .related { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
+  .rel {
+    --rc1: var(--accent); --rc2: var(--accent-2);
+    display: flex; flex-direction: column; gap: 10px; padding: 18px; border-radius: 16px; background: var(--bg-elev); border: 1px solid var(--border);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: var(--shadow-sm);
+    transition: transform .3s var(--ease), box-shadow .3s var(--ease), border-color .2s;
+  }
+  .rel:hover { transform: translateY(-5px); box-shadow: var(--shadow-lg); border-color: color-mix(in srgb, var(--rc1) 40%, var(--border)); }
+  .rel .ri { width: 40px; height: 40px; border-radius: 11px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, var(--rc1), var(--rc2)); box-shadow: 0 8px 16px -6px var(--rc1); }
+  .rel b { font-size: .95rem; letter-spacing: -0.01em; }
+  .rel span { font-size: .82rem; color: var(--text-muted); }
+
+  /* ---------- Footer ---------- */
+  footer { margin-top: 72px; border-top: 1px solid var(--border); background: var(--surface); transition: background .35s var(--ease); }
+
+  /* ---------- Responsive ---------- */
+  @media (max-width: 900px) {
+    .related { grid-template-columns: 1fr 1fr; }
+    .settings { grid-template-columns: 1fr 1fr; }
+    .settings .setting:first-child { grid-column: 1 / -1; }
+  }
+  @media (max-width: 720px) {
+    .nav-links { display: none; }
+    .item { grid-template-columns: 56px minmax(0, 1fr) auto; grid-template-areas: "t m m" "s s a"; row-gap: 10px; }
+    .item .thumb { grid-area: t; width: 56px; height: 56px; }
+    .item .meta { grid-area: m; }
+    .item .sizes { grid-area: s; justify-content: flex-start; }
+    .item .item-actions { grid-area: a; justify-content: flex-end; }
+  }
+  @media (max-width: 560px) {
+    .container { padding: 0 16px; }
+    .tool-hero { padding: 32px 0 20px; }
+    .panel { padding: 16px; border-radius: 18px; }
+    .dropzone { padding: 32px 14px; }
+    .settings { grid-template-columns: 1fr; }
+    .summary { padding: 14px; }
+    .sum-actions { width: 100%; }
+    .sum-actions .btn { flex: 1; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+    .spinner { animation: spin 1.4s linear infinite !important; }
+  }
+</style>
+</head>
+<body>
+
+<!-- ============ NAVBAR ============ -->
+<header class="nav">
+  <div class="container nav-inner">
+    <a href="index.html" class="brand" aria-label="Free Tools home">
+      <span class="brand-mark">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>
+      </span>
+      Free Tools
+    </a>
+    <nav class="nav-links" aria-label="Primary">
+      <a href="index.html#tools">All tools</a>
+      <a href="index.html#features">Why us</a>
+      <a href="about.html">About</a>
+      <a href="contact.html">Contact</a>
+    </nav>
+    <div class="nav-actions">
+      <button class="icon-btn theme-toggle" id="themeToggle" type="button" aria-label="Toggle dark mode" title="Toggle theme">
+        <svg class="sun" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <svg class="moon" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+      </button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <!-- ============ TOOL HERO ============ -->
+  <section class="tool-hero">
+    <div class="container">
+      <div class="crumbs"><a href="index.html">Home</a> <span>/</span> <a href="index.html#tools">Tools</a> <span>/</span> <span>PDF to Image</span></div>
+      <div class="tool-icon">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="14" height="14" rx="2.5"/><path d="M7 21h12a2 2 0 0 0 2-2V7"/><circle cx="8" cy="8" r="1.4"/><path d="m17 13-3.5-3.5L5 17"/></svg>
+      </div>
+      <div><span class="badge">Media</span></div>
+      <h1>PDF to <span class="gradient-text">Image</span></h1>
+      <p class="subtitle">Turn every page of a PDF into a JPG or PNG right in your browser. Download pages one by one or all at once as a ZIP, and nothing is uploaded.</p>
+    </div>
+  </section>
+
+  <div class="container narrow">
+    <!-- ============ AD (TOP) ============ -->
+    <div class="ad-wrap" aria-label="Advertisement">
+      <div class="ad">
+        <span class="ad-label">Advertisement</span>
+        <span class="ad-size">Responsive banner · 728×90 / 320×100</span>
+      </div>
+    </div>
+
+    <!-- ============ CONVERTER ============ -->
+    <section class="panel" aria-label="PDF to image converter">
+      <input type="file" id="fileInput" class="sr-only" accept="application/pdf,.pdf">
+      <div class="dropzone" id="dropzone" role="button" tabindex="0" aria-label="Choose a PDF to convert">
+        <div class="dz-icon">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></svg>
+        </div>
+        <div class="dz-title">Drop a PDF here or <u>browse</u></div>
+        <div class="dz-sub">One PDF at a time · up to 50 MB · first 100 pages are converted</div>
+        <span class="privacy">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+          Files never leave your device
+        </span>
+      </div>
+
+      <div class="notice" id="notice" role="alert"></div>
+
+      <div class="settings">
+        <div class="setting" id="qualitySetting">
+          <label for="quality"><span>JPG quality</span><span class="val" id="qualityVal">85%</span></label>
+          <input class="range" type="range" id="quality" min="10" max="100" step="1" value="85">
+          <div class="presets" role="group" aria-label="Quality presets">
+            <button class="chip" type="button" data-q="60">Smallest</button>
+            <button class="chip active" type="button" data-q="85">Balanced</button>
+            <button class="chip" type="button" data-q="95">Best quality</button>
+          </div>
+        </div>
+        <div class="setting">
+          <label for="format"><span>Output format</span></label>
+          <select class="select" id="format">
+            <option value="image/jpeg">JPG</option>
+            <option value="image/png">PNG (lossless)</option>
+          </select>
+        </div>
+        <div class="setting">
+          <label for="scale"><span>Resolution</span></label>
+          <select class="select" id="scale">
+            <option value="1">Low (72 dpi)</option>
+            <option value="2" selected>Medium (144 dpi)</option>
+            <option value="3">High (216 dpi)</option>
+            <option value="4">Very high (288 dpi)</option>
+          </select>
+        </div>
+      </div>
+      <p class="note" id="pngNote">PNG is lossless, so the quality slider has no effect. Choose JPG for smaller files.</p>
+
+      <div class="summary" id="summary" aria-live="polite">
+        <div class="sum-main">
+          <span class="big" id="sumBig">0 pages</span>
+          <span class="txt" id="sumTxt"></span>
+        </div>
+        <div class="sum-actions">
+          <button class="btn white" type="button" id="zipBtn">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>
+            <span id="zipLabel">Download all (.zip)</span>
+          </button>
+          <button class="btn light" type="button" id="clearBtn">Clear all</button>
+        </div>
+      </div>
+
+      <ul class="list" id="list" aria-live="polite"></ul>
+    </section>
+
+    <!-- ============ AD (BOTTOM) ============ -->
+    <div class="ad-wrap" aria-label="Advertisement">
+      <div class="ad">
+        <span class="ad-label">Advertisement</span>
+        <span class="ad-size">Responsive banner · 728×90 / 320×100</span>
+      </div>
+    </div>
+
+    <!-- ============ INFO ============ -->
+    <section class="info">
+      <h2>How the PDF to image converter works</h2>
+      <p>Your browser opens the PDF, draws each page onto a canvas at the resolution you choose, and saves that canvas as a JPG or PNG. Higher resolutions give sharper text but larger files.</p>
+      <p>Because everything runs on your device, your documents are never uploaded, so the tool is safe for private files too.</p>
+    </section>
+
+    <section class="info faq" aria-label="Frequently asked questions">
+      <h2>Frequently asked questions</h2>
+      <details>
+        <summary>Should I choose JPG or PNG?</summary>
+        <p>JPG gives much smaller files and works well for pages with photos. PNG is lossless and keeps text and line art perfectly crisp, but the files are larger.</p>
+      </details>
+      <details>
+        <summary>Which resolution should I use?</summary>
+        <p>Medium (144 dpi) is fine for screens and sharing. Pick High or Very high if you plan to print the pages or zoom in on small text.</p>
+      </details>
+      <details>
+        <summary>Why can't I open my PDF?</summary>
+        <p>Password-protected PDFs can't be opened here, and damaged files may fail to load. Remove the password first, then try again.</p>
+      </details>
+      <details>
+        <summary>Is any PDF data kept or sent anywhere?</summary>
+        <p>No. Conversion happens entirely in your browser tab and nothing is uploaded. Closing or refreshing the page discards your files.</p>
+      </details>
+    </section>
+
+    <!-- ============ RELATED TOOLS ============ -->
+    <div class="related-head"><h2>More tools</h2><a href="index.html#tools" style="color:var(--accent);font-weight:600;font-size:.9rem">View all</a></div>
+    <div class="related">
+      <a class="rel" href="image-to-pdf.html" style="--rc1:#f43f5e;--rc2:#f97316">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><circle cx="10" cy="13" r="1.3"/><path d="m17 18-3.5-3.5L8 19"/></svg></span>
+        <b>Image to PDF</b><span>Combine images into one PDF.</span>
+      </a>
+      <a class="rel" href="compress.html" style="--rc1:#ec4899;--rc2:#a855f7">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="1.8"/><path d="m21 15-4.5-4.5L6 21"/><path d="M15 21v-3.5M15 21h3.5"/></svg></span>
+        <b>Image Compressor</b><span>Shrink JPG, PNG and WebP files.</span>
+      </a>
+      <a class="rel" href="word.html" style="--rc1:#0ea5e9;--rc2:#6366f1">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M8.5 13h7M8.5 17h4.5"/></svg></span>
+        <b>Word Counter</b><span>Words, characters and reading time.</span>
+      </a>
+      <a class="rel" href="qr.html" style="--rc1:#6366f1;--rc2:#8b5cf6">
+        <span class="ri"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM20 14v.01M14 20h3M20 17v4"/></svg></span>
+        <b>QR Code Generator</b><span>Links and text to QR codes.</span>
+      </a>
+    </div>
+  </div>
+</main>
+
+<!-- ============ FOOTER ============ -->
+<!-- ===== Free Tools footer: paste just before </body> ===== -->
+<style>
+  /* ---------- Footer ---------- */
+  .stp-footer { margin-top: 72px; border-top: 1px solid var(--border, rgba(15,23,42,.1)); background: var(--surface, #fff); color: var(--text-muted, #5b6272); font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; }
+  .stp-footer *, .stp-footer *::before, .stp-footer *::after { box-sizing: border-box; }
+  .stp-footer-inner { max-width: 1160px; margin: 0 auto; padding: 40px 24px 28px; display: flex; justify-content: space-between; align-items: flex-start; gap: 32px; flex-wrap: wrap; }
+  .stp-footer-brand { max-width: 320px; }
+  .stp-logo { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; font-size: 1.08rem; letter-spacing: -0.02em; color: var(--text, #0b0d12); text-decoration: none; }
+  .stp-logo-mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, var(--accent, #5b5bf0), var(--accent-2, #8b5cf6)); display: grid; place-items: center; color: #fff; }
+  .stp-footer-brand p { margin: 12px 0 0; font-size: .92rem; line-height: 1.6; }
+  .stp-footer-nav { display: flex; flex-wrap: wrap; gap: 6px 24px; padding-top: 4px; }
+  .stp-footer-nav a { color: var(--text-muted, #5b6272); font-size: .92rem; font-weight: 500; text-decoration: none; padding: 4px 0; transition: color .2s; }
+  .stp-footer-nav a:hover { color: var(--text, #0b0d12); text-decoration: underline; text-underline-offset: 4px; }
+  .stp-footer-bottom { max-width: 1160px; margin: 0 auto; padding: 18px 24px 28px; border-top: 1px solid var(--border, rgba(15,23,42,.1)); font-size: .85rem; color: var(--text-faint, #8a91a1); display: flex; justify-content: space-between; gap: 8px 16px; flex-wrap: wrap; }
+  @media (max-width: 640px) {
+    .stp-footer-inner { padding: 32px 16px 20px; flex-direction: column; gap: 20px; }
+    .stp-footer-nav { flex-direction: column; gap: 2px; }
+    .stp-footer-nav a { padding: 7px 0; }
+    .stp-footer-bottom { padding: 16px 16px 24px; flex-direction: column; }
+  }
+</style>
+<footer class="stp-footer">
+  <div class="stp-footer-inner">
+    <div class="stp-footer-brand">
+      <a href="index.html" class="stp-logo" aria-label="Free Tools home">
+        <span class="stp-logo-mark"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></span>
+        Free Tools
+      </a>
+      <p>Free, fast and secure online tools for everyday tasks. No sign-up needed.</p>
+    </div>
+    <nav class="stp-footer-nav" aria-label="Footer">
+      <a href="index.html">Home</a>
+      <a href="about.html">About Us</a>
+      <a href="contact.html">Contact Us</a>
+      <a href="privacy.html">Privacy Policy</a>
+      <a href="terms.html">Terms &amp; Conditions</a>
+    </nav>
+  </div>
+  <div class="stp-footer-bottom">
+    <span>&copy; <span id="stp-year">2026</span> Free Tools. All rights reserved.</span>
+    <span>Contact: <a href="mailto:freetoolspro.official@gmail.com" style="color:inherit">freetoolspro.official@gmail.com</a></span>
+  </div>
+</footer>
+<script>document.getElementById('stp-year').textContent = new Date().getFullYear();</script>
+
+<script>
+(function () {
+  'use strict';
+
+  /* Re-apply the saved theme when a page is restored with the Back button */
+  window.addEventListener('pageshow', function () {
+    try {
+      var saved = localStorage.getItem('stp-theme');
+      if (saved) document.documentElement.setAttribute('data-theme', saved);
+    } catch (e) {}
+  });
+
+  /* ---------- Theme toggle ---------- */
+  var root = document.documentElement;
+  document.getElementById('themeToggle').addEventListener('click', function () {
+    var next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    try { localStorage.setItem('stp-theme', next); } catch (e) {}
+  });
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------- Constants & state ---------- */
+  var MAX_BYTES = 50 * 1024 * 1024;
+  var MAX_PAGES = 100;
+  var MAX_PIXELS = 16000000; /* larger canvases fail on many phones */
+  var WORKER_SRC = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+  var EXT = { 'image/jpeg': 'jpg', 'image/png': 'png' };
+
+  var pdfDoc = null, pdfName = 'document', items = [];
+  var runToken = 0, queue = Promise.resolve(), debounceTimer = null, zipBusy = false;
+
+  var dropzone = $('dropzone'), fileInput = $('fileInput'), listEl = $('list');
+  var qualityEl = $('quality'), formatEl = $('format'), scaleEl = $('scale');
+
+  /* ---------- Helpers ---------- */
+  function fmtBytes(b) {
+    if (b < 1024) return b + ' B';
+    if (b < 1024 * 1024) return (b / 1024).toFixed(b < 10240 ? 1 : 0) + ' KB';
+    return (b / (1024 * 1024)).toFixed(2) + ' MB';
+  }
+  function showNotice(msg) {
+    var n = $('notice');
+    n.textContent = msg;
+    n.classList.add('show');
+    clearTimeout(showNotice.t);
+    showNotice.t = setTimeout(function () { n.classList.remove('show'); }, 6000);
+  }
+  function baseName(name) { return name.replace(/\.[^.]+$/, '') || 'document'; }
+  var SVG_DL = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>';
+
+  function settings() {
+    return { type: formatEl.value, quality: parseInt(qualityEl.value, 10) / 100, scale: parseFloat(scaleEl.value) };
+  }
+  function pad(n, total) {
+    var s = String(n), len = String(total).length;
+    while (s.length < len) s = '0' + s;
+    return s;
+  }
+
+  /* ---------- Reading the PDF file ---------- */
+  function readBuffer(file) {
+    return new Promise(function (resolve, reject) {
+      var reader = new FileReader();
+      reader.onload = function () { resolve(reader.result); };
+      reader.onerror = function () { reject(reader.error || new Error('read')); };
+      reader.readAsArrayBuffer(file);
+    });
+  }
+  function isPdf(buf) {
+    var head = new Uint8Array(buf, 0, Math.min(1024, buf.byteLength));
+    var s = '';
+    for (var i = 0; i < head.length; i++) s += String.fromCharCode(head[i]);
+    return s.indexOf('%PDF-') !== -1;
+  }
+  function toBlob(canvas, type, q) {
+    return new Promise(function (resolve, reject) {
+      function viaDataUrl() {
+        try {
+          var url = canvas.toDataURL(type, q);
+          var head = url.slice(0, url.indexOf(','));
+          var bin = atob(url.slice(head.length + 1));
+          var out = new Uint8Array(bin.length);
+          for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+          if (!out.length) throw new Error('encode');
+          resolve(new Blob([out], { type: head.slice(5).split(';')[0] }));
+        } catch (e) { reject(e); }
+      }
+      if (!canvas.toBlob) { viaDataUrl(); return; }
+      canvas.toBlob(function (blob) { if (blob) resolve(blob); else viaDataUrl(); }, type, q);
+    });
+  }
+
+  /* ---------- Loading a PDF ---------- */
+  function loadPdf(file) {
+    if (file.size > MAX_BYTES) { showNotice('"' + file.name + '" is larger than 50 MB.'); return; }
+    if (!window.pdfjsLib) {
+      showNotice('The PDF library could not be loaded. Check your internet connection and refresh the page.');
+      return;
+    }
+    window.pdfjsLib.GlobalWorkerOptions.workerSrc = WORKER_SRC;
+
+    readBuffer(file).then(function (buf) {
+      if (!buf.byteLength || !isPdf(buf)) throw new Error('notpdf');
+      return window.pdfjsLib.getDocument({ data: new Uint8Array(buf) }).promise;
+    }).then(function (doc) {
+      clearAll();
+      pdfDoc = doc;
+      pdfName = baseName(file.name);
+      var n = Math.min(doc.numPages, MAX_PAGES);
+      if (doc.numPages > MAX_PAGES) showNotice('This PDF has ' + doc.numPages + ' pages. Only the first ' + MAX_PAGES + ' are converted.');
+      for (var p = 1; p <= n; p++) createItem(p, n);
+      startRender();
+    }).catch(function (err) {
+      if (err && err.name === 'PasswordException') showNotice('This PDF is password-protected. Remove the password and try again.');
+      else if (err && err.message === 'notpdf') showNotice('That file does not look like a PDF.');
+      else showNotice('Could not open this PDF. The file may be damaged.');
+    });
+  }
+
+  /* ---------- UI: items ---------- */
+  function createItem(page, total) {
+    var item = { page: page, total: total, status: 'queued', url: '', result: null };
+    var li = document.createElement('li');
+    li.className = 'item';
+    li.innerHTML =
+      '<a class="thumb" target="_blank" rel="noopener" title="Open full size"><img alt=""></a>' +
+      '<div class="meta"><div class="fname"></div><div class="dims"></div></div>' +
+      '<div class="sizes"></div>' +
+      '<div class="item-actions"><a class="btn sm primary dl" aria-disabled="true">' + SVG_DL + ' Download</a></div>';
+    li.querySelector('.fname').textContent = 'Page ' + page;
+    item.el = li;
+    items.push(item);
+    listEl.appendChild(li);
+    updateItem(item);
+  }
+
+  function updateItem(item) {
+    var el = item.el, sizes = el.querySelector('.sizes'), dl = el.querySelector('.dl'), dims = el.querySelector('.dims');
+    var img = el.querySelector('img'), thumb = el.querySelector('.thumb');
+
+    if (item.status === 'done') {
+      var r = item.result;
+      sizes.innerHTML = '<span class="after">' + fmtBytes(r.blob.size) + '</span>';
+      dims.textContent = r.w + '×' + r.h + ' · ' + (EXT[r.type] || 'img').toUpperCase();
+      img.src = item.url;
+      thumb.href = item.url;
+      dl.href = item.url;
+      dl.download = pdfName + '-page-' + pad(item.page, item.total) + '.' + (EXT[r.type] || 'jpg');
+      dl.removeAttribute('aria-disabled');
+    } else if (item.status === 'error') {
+      sizes.innerHTML = '<span class="err">Could not render</span>';
+      dims.textContent = 'Page ' + item.page + ' failed';
+      dl.removeAttribute('href');
+      dl.setAttribute('aria-disabled', 'true');
+    } else {
+      sizes.innerHTML = '<span class="spinner" role="status" aria-label="Converting"></span>';
+      dims.textContent = item.status === 'working' ? 'Converting…' : 'Waiting…';
+      dl.removeAttribute('href');
+      dl.setAttribute('aria-disabled', 'true');
+    }
+  }
+
+  function doneItems() {
+    return items.filter(function (i) { return i.status === 'done'; });
+  }
+
+  function updateSummary() {
+    var summary = $('summary');
+    if (!items.length) { summary.classList.remove('show'); return; }
+    var done = doneItems();
+    var finished = items.every(function (i) { return i.status === 'done' || i.status === 'error'; });
+    var total = 0;
+    done.forEach(function (i) { total += i.result.blob.size; });
+    var fmt = formatEl.value === 'image/png' ? 'PNG' : 'JPG';
+
+    if (!finished) {
+      $('sumBig').textContent = done.length + ' / ' + items.length;
+      $('sumTxt').textContent = 'pages converted…';
+    } else {
+      $('sumBig').textContent = done.length + (done.length === 1 ? ' page' : ' pages');
+      $('sumTxt').textContent = fmt + ' · ' + fmtBytes(total) + ' total';
+    }
+    $('zipBtn').style.display = items.length > 1 ? '' : 'none';
+    $('zipBtn').disabled = zipBusy || !finished || !done.length;
+    summary.classList.add('show');
+  }
+
+  function clearAll() {
+    runToken++;
+    items.forEach(function (i) { if (i.url) URL.revokeObjectURL(i.url); });
+    items = [];
+    listEl.innerHTML = '';
+    if (pdfDoc) { try { pdfDoc.destroy(); } catch (e) {} pdfDoc = null; }
+    updateSummary();
+  }
+
+  /* ---------- Rendering ---------- */
+  function startRender() {
+    var token = ++runToken;
+    items.forEach(function (i) { i.status = 'queued'; updateItem(i); });
+    updateSummary();
+    queue = queue.then(function () { return renderAll(token); }).catch(function () {});
+  }
+
+  function renderAll(token) {
+    var chain = Promise.resolve();
+    items.forEach(function (item) {
+      chain = chain.then(function () {
+        if (token !== runToken) return;
+        item.status = 'working';
+        updateItem(item);
+        return renderPage(item, settings()).then(function (res) {
+          if (token !== runToken) { return; }
+          if (item.url) URL.revokeObjectURL(item.url);
+          item.result = res;
+          item.url = URL.createObjectURL(res.blob);
+          item.status = 'done';
+        }).catch(function () {
+          if (token !== runToken) return;
+          item.status = 'error';
+        }).then(function () {
+          if (token !== runToken) return;
+          updateItem(item);
+          updateSummary();
+          /* let the browser paint between pages */
+          return new Promise(function (resolve) { setTimeout(resolve, 0); });
+        });
+      });
+    });
+    return chain;
+  }
+
+  function renderPage(item, opts) {
+    var doc = pdfDoc;
+    return doc.getPage(item.page).then(function (page) {
+      var base = page.getViewport({ scale: 1 });
+      var scale = opts.scale;
+      if (base.width * base.height * scale * scale > MAX_PIXELS) {
+        scale = Math.sqrt(MAX_PIXELS / (base.width * base.height));
+      }
+      var vp = page.getViewport({ scale: scale });
+      var w = Math.max(1, Math.floor(vp.width)), h = Math.max(1, Math.floor(vp.height));
+      var canvas = document.createElement('canvas');
+      canvas.width = w; canvas.height = h;
+      var ctx = canvas.getContext('2d');
+      if (!ctx) throw new Error('canvas');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, w, h);
+      return page.render({ canvasContext: ctx, viewport: vp }).promise.then(function () {
+        return toBlob(canvas, opts.type, opts.quality);
+      }).then(function (blob) {
+        canvas.width = canvas.height = 0;
+        page.cleanup();
+        return { blob: blob, type: blob.type || opts.type, w: w, h: h };
+      });
+    });
+  }
+
+  /* ---------- Dropzone events ---------- */
+  function pickPdf(fileList) {
+    var all = Array.prototype.slice.call(fileList);
+    var pdfs = all.filter(function (f) {
+      return f.type === 'application/pdf' || /\.pdf$/i.test(f.name) || !f.type || f.type === 'application/octet-stream';
+    });
+    if (!pdfs.length) { showNotice('Please choose a PDF file.'); return; }
+    if (all.length > 1) showNotice('Only one PDF at a time. Converting "' + pdfs[0].name + '".');
+    loadPdf(pdfs[0]);
+  }
+  /* The input is cleared before opening, not after choosing, because clearing it
+     straight away can cut off access to the file on Android */
+  function openPicker() { fileInput.value = ''; fileInput.click(); }
+  dropzone.addEventListener('click', openPicker);
+  dropzone.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPicker(); }
+  });
+  fileInput.addEventListener('change', function () {
+    if (fileInput.files && fileInput.files.length) pickPdf(fileInput.files);
+  });
+  ['dragenter', 'dragover'].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.add('drag'); });
+  });
+  ['dragleave', 'drop'].forEach(function (ev) {
+    dropzone.addEventListener(ev, function (e) { e.preventDefault(); dropzone.classList.remove('drag'); });
+  });
+  dropzone.addEventListener('drop', function (e) {
+    if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length) pickPdf(e.dataTransfer.files);
+  });
+  /* Stop the browser from opening a file dropped outside the zone */
+  window.addEventListener('dragover', function (e) { e.preventDefault(); });
+  window.addEventListener('drop', function (e) { e.preventDefault(); });
+
+  /* ---------- Settings events ---------- */
+  function reconvert() {
+    if (!pdfDoc || !items.length) return;
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(startRender, 250);
+  }
+  function syncPresets() {
+    Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) {
+      c.classList.toggle('active', c.dataset.q === qualityEl.value);
+    });
+  }
+  function syncFormat() {
+    var png = formatEl.value === 'image/png';
+    $('pngNote').classList.toggle('show', png);
+    $('qualitySetting').classList.toggle('is-off', png);
+    qualityEl.disabled = png;
+  }
+  qualityEl.addEventListener('input', function () {
+    $('qualityVal').textContent = qualityEl.value + '%';
+    syncPresets();
+    reconvert();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('.chip'), function (c) {
+    c.addEventListener('click', function () {
+      qualityEl.value = c.dataset.q;
+      $('qualityVal').textContent = qualityEl.value + '%';
+      syncPresets();
+      reconvert();
+    });
+  });
+  formatEl.addEventListener('change', function () { syncFormat(); reconvert(); });
+  scaleEl.addEventListener('change', reconvert);
+  syncFormat();
+
+  $('clearBtn').addEventListener('click', clearAll);
+
+  /* ---------- ZIP download ---------- */
+  $('zipBtn').addEventListener('click', function () {
+    if (zipBusy) return;
+    var done = doneItems();
+    if (!done.length) return;
+    if (!window.JSZip) {
+      showNotice('The ZIP library could not be loaded. Check your internet connection and refresh the page, or download pages one by one.');
+      return;
+    }
+    zipBusy = true;
+    var label = $('zipLabel');
+    label.textContent = 'Preparing…';
+    updateSummary();
+
+    var zip = new window.JSZip();
+    done.forEach(function (i) {
+      var name = pdfName + '-page-' + pad(i.page, i.total) + '.' + (EXT[i.result.type] || 'jpg');
+      zip.file(name, i.result.blob);
+    });
+    zip.generateAsync({ type: 'blob', compression: 'STORE' }).then(function (blob) {
+      var url = URL.createObjectURL(blob);
+      var a = document.createElement('a');
+      a.href = url; a.download = pdfName + '-images.zip';
+      document.body.appendChild(a); a.click(); document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }).catch(function () {
+      showNotice('Could not create the ZIP file. Try downloading pages one by one.');
+    }).then(function () {
+      zipBusy = false;
+      label.textContent = 'Download all (.zip)';
+      updateSummary();
+    });
+  });
+
+})();
+</script>
+</body>
+</html>
